@@ -6,6 +6,7 @@ import 'package:ram_alliance_app/core/time/ecuador_time.dart';
 import '../../support/app_host.dart';
 import '../../support/fakes.dart';
 import 'admin_fixtures.dart';
+import 'admin_system_fixtures.dart';
 
 ResponseBody _api(RequestOptions o) {
   switch (o.path) {
@@ -36,6 +37,24 @@ ResponseBody _api(RequestOptions o) {
       });
     case 'localidades':
       return jsonResponse(localidadesJson());
+    case 'admin/facturas':
+      return jsonResponse(facturasJson());
+    case 'admin/facturacion-booking':
+      return jsonResponse(conciliacionJson());
+    case 'admin/facturacion-booking/resumen':
+      return jsonResponse(conciliacionResumenJson(truncado: true));
+    case 'admin/usuarios':
+      return jsonResponse(usuariosJson());
+    case 'admin/webhooks/suscripciones':
+      return jsonResponse(suscripcionesJson());
+    case 'admin/webhooks/entregas':
+      return jsonResponse(entregasJson());
+    case 'admin/trazabilidad':
+      return jsonResponse(trazaJson());
+    case 'admin/observabilidad/resumen':
+      return jsonResponse(obsResumenJson(capturaPendiente: 2));
+    case 'admin/observabilidad/runtime':
+      return jsonResponse(obsRuntimeJson());
   }
   return jsonResponse({}, status: 404);
 }
@@ -62,6 +81,12 @@ void main() {
     '/admin/reservas',
     '/admin/vuelos',
     '/admin/aeropuertos',
+    '/admin/facturacion',
+    '/admin/facturacion-booking',
+    '/admin/usuarios',
+    '/admin/webhooks?estado=DEAD',
+    '/admin/auditoria',
+    '/admin/observabilidad',
   ];
 
   for (final size in sizes) {

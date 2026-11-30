@@ -15,7 +15,7 @@ final adminRepositoryProvider = Provider<AdminRepository>(
 
 /// Quién opera: las consultas dependen de él para que nadie herede lo de otra
 /// sesión (equivale al `ownerId` de las claves de React Query).
-final _ownerProvider = Provider<String?>(
+final adminOwnerProvider = Provider<String?>(
   (ref) => ref.watch(sessionProvider.select((s) => s.session?.ownerId)),
 );
 
@@ -50,7 +50,7 @@ final dashboardDiasProvider =
 final adminDashboardProvider = FutureProvider.autoDispose<AdminDashboard>((
   ref,
 ) {
-  ref.watch(_ownerProvider);
+  ref.watch(adminOwnerProvider);
   return ref
       .watch(adminRepositoryProvider)
       .dashboard(ref.watch(dashboardDiasProvider));
@@ -138,7 +138,7 @@ class AdminOrdersController extends CursorListController<AdminOrden> {
 
   @override
   void watchInputs() {
-    ref.watch(_ownerProvider);
+    ref.watch(adminOwnerProvider);
     _filters = ref.watch(adminOrdersFiltersProvider);
   }
 
@@ -167,7 +167,7 @@ class AdminFlightsController extends CursorListController<AdminVuelo> {
 
   @override
   void watchInputs() {
-    ref.watch(_ownerProvider);
+    ref.watch(adminOwnerProvider);
     _filters = ref.watch(adminFlightsFiltersProvider);
   }
 
@@ -190,7 +190,7 @@ final adminFlightsProvider =
 /// duración y tarifa al crear un vuelo.
 final adminVuelosDeRutaProvider = FutureProvider.autoDispose
     .family<List<AdminVuelo>, String>((ref, route) async {
-      ref.watch(_ownerProvider);
+      ref.watch(adminOwnerProvider);
       final parts = route.split('-');
       final filters = parts.length == 2
           ? {'origen': parts[0], 'destino': parts[1]}
@@ -202,7 +202,7 @@ final adminVuelosDeRutaProvider = FutureProvider.autoDispose
 /// La cabina de un vuelo con sus asientos reservados.
 final adminAsientosVueloProvider = FutureProvider.autoDispose
     .family<AdminAsientosVuelo, String>((ref, vueloId) {
-      ref.watch(_ownerProvider);
+      ref.watch(adminOwnerProvider);
       return ref.watch(adminRepositoryProvider).asientosVuelo(vueloId);
     });
 
@@ -231,7 +231,7 @@ final adminReservasPageProvider =
 final adminReservasProvider = FutureProvider.autoDispose<AdminReservasPagina>((
   ref,
 ) {
-  ref.watch(_ownerProvider);
+  ref.watch(adminOwnerProvider);
   return ref
       .watch(adminRepositoryProvider)
       .reservas(
@@ -242,7 +242,7 @@ final adminReservasProvider = FutureProvider.autoDispose<AdminReservasPagina>((
 
 final adminReservaProvider = FutureProvider.autoDispose
     .family<AdminReserva, String>((ref, bookingId) {
-      ref.watch(_ownerProvider);
+      ref.watch(adminOwnerProvider);
       return ref.watch(adminRepositoryProvider).reserva(bookingId);
     });
 
@@ -274,7 +274,7 @@ final adminAirportsProvider =
     FutureProvider.autoDispose<
       ({List<AdminAeropuerto> items, int total, int pagina})
     >((ref) {
-      ref.watch(_ownerProvider);
+      ref.watch(adminOwnerProvider);
       final query = ref.watch(adminAirportQueryProvider);
       return ref
           .watch(adminRepositoryProvider)

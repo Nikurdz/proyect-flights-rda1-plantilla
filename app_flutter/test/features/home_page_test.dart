@@ -96,17 +96,6 @@ void main() {
     expect(find.text('Correo electrónico'), findsOneWidget);
   });
 
-  testWidgets('una ruta que aún no se migra muestra «En migración»', (
-    tester,
-  ) async {
-    await _pump(tester, token: makeJwt(roles: ['CUSTOMER', 'ADMIN']));
-    GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .go('/admin/usuarios');
-    await tester.pumpAndSettle();
-    expect(find.text('En migración'), findsOneWidget);
-    expect(find.textContaining('AdminUsersPage'), findsOneWidget);
-  });
-
   testWidgets('una ruta desconocida muestra el 404', (tester) async {
     await _pump(tester);
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/no-existe');

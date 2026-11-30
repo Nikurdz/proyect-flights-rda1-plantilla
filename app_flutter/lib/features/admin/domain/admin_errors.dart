@@ -17,6 +17,10 @@ enum AdminContext {
   cotizarReserva,
   cancelarReserva,
   exportarReservas,
+  crearUsuario,
+  roles,
+  reintentarWebhook,
+  exportarConciliacion,
 }
 
 /// Mensaje propio para [error] en [context], o `null` si basta el genérico del
@@ -51,6 +55,13 @@ String? adminErrorMessage(Object? error, AdminContext context) {
     return null;
   }
 
+  if (error.code == 'EMAIL_ALREADY_REGISTERED') {
+    return 'Ya existe un usuario con ese correo. Usa otro correo.';
+  }
+  if (error.code == 'LAST_ADMIN') {
+    return 'No se puede quitar el rol: no puedes quitártelo a ti mismo ni '
+        'dejar el sistema sin administradores.';
+  }
   if (error.code == 'FLIGHT_IN_USE') {
     return 'Este vuelo tiene reservas o retenciones, por eso no se puede '
         'eliminar. Usa «Cancelar vuelo»: lo cierra a la venta y reembolsa sus '
@@ -121,6 +132,16 @@ String? _counterMessage(ProblemDetails error, AdminContext context) {
       }
       if (error.status == 404) return 'No existe esta reserva.';
       return null;
+    case AdminContext.reintentarWebhook:
+      if (error.status == 409) {
+        return 'Esta entrega ya fue confirmada por el receptor: no se vuelve '
+            'a enviar.';
+      }
+      if (error.status == 404) {
+        return 'Esta entrega ya no existe. Actualiza la lista.';
+      }
+      return null;
+    case AdminContext.exportarConciliacion:
     case AdminContext.exportarReservas:
       if (error.status == 400) {
         return 'Algún filtro no es válido (las fechas van como AAAA-MM-DD). '

@@ -2,12 +2,22 @@
 
 Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F4 (admin I: ventas y operación).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
+**Estado: F5 (admin II: finanzas y sistema).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
 
 - **F2 cuenta:** `/login` (con `?next=`, redirige a `/admin` o `/mis-ordenes` según el rol), `/registro` (reglas de `registration-schema.ts` portadas; tras crear la cuenta inicia sesión y agrega a ella el viaje que se compró como invitado), `/verificar-correo`, `/mis-ordenes` (historial con cursor y «Cargar más viajes», agregar un viaje de invitado), `/mi-cuenta` (perfil y preferencia de ofertas). La cabecera cambia por tipo de sesión (invitado, cliente, administrador), en ancho y en el menú compacto.
 - **F3 experiencias y contenido:** `/experiencias` (búsqueda con espera de 350 ms, paginación de 12), `/experiencias/:id` (reserva con `Idempotency-Key` y pago simulado), `/mis-experiencias` (con cancelación; sin sesión no redirige: la página invita a iniciar sesión, como React), `/transparencia`, `/condiciones-transporte`, `/terminos`, `/privacidad`, `/ayuda` (anclas `#cuenta`, `#familias`…) y el 404 con el diseño de React.
 
-- **F4 admin I (ventas y operación):** `/admin/dashboard` (KPIs, gráficas pintadas con `CustomPainter` con los colores del tema, ventana 7/30/90 días, refresco cada 60 s), `/admin/ordenes` (filtros, «Cargar más» por cursor, detalle con pasajeros, QR y asientos), `/admin/reservas` (mostrador: filtros, detalle, check-in, cotización y cancelación con `Idempotency-Key`, exportación CSV), `/admin/vuelos` (crear con sugerencias, editar, reprogramar, estado/puerta/retraso, cancelar, eliminar con `409 FLIGHT_IN_USE`, cabina y asientos reservados) y `/admin/aeropuertos` (alta con confirmación y `confirmar: true`). Usuarios, facturas, conciliación, webhooks, trazabilidad y observabilidad siguen en «En migración» (F5). React sigue en producción hasta alcanzar la paridad.
+- **F4 admin I (ventas y operación):** `/admin/dashboard` (KPIs, gráficas pintadas con `CustomPainter` con los colores del tema, ventana 7/30/90 días, refresco cada 60 s), `/admin/ordenes` (filtros, «Cargar más» por cursor, detalle con pasajeros, QR y asientos), `/admin/reservas` (mostrador: filtros, detalle, check-in, cotización y cancelación con `Idempotency-Key`, exportación CSV), `/admin/vuelos` (crear con sugerencias, editar, reprogramar, estado/puerta/retraso, cancelar, eliminar con `409 FLIGHT_IN_USE`, cabina y asientos reservados) y `/admin/aeropuertos` (alta con confirmación y `confirmar: true`). 
+- **F5 admin II (finanzas y sistema):** `/admin/facturacion` (facturas con filtros y detalle de líneas, IVA y totales), `/admin/facturacion-booking` (conciliación: totales, resumen por día de Ecuador, alertas de IVA, notas de crédito, CSV), `/admin/usuarios` (alta, roles, `409 LAST_ADMIN` explicado, aviso de que el rol aplica al próximo inicio de sesión), `/admin/auditoria` (trazabilidad: línea de tiempo con filtros y cursor `antes`, pasos de saga, CSV, flujo y mapa general), `/admin/webhooks` (suscripciones y entregas, reintento, `?estado=DEAD`) y `/admin/observabilidad` (resumen de la base de datos y «En vivo» del proceso). Ya no queda ninguna ruta «En migración»; `AdminProvidersPage` y `AdminNodesHealthPage` no se migran (React las redirige al dashboard). React sigue en producción hasta alcanzar la paridad.
+
+**Diferencias con React en F5:**
+
+- El grafo de la trazabilidad (`features/admin/presentation/audit/trace_flow_graph.dart`) se pinta con `CustomPainter` dentro de un `InteractiveViewer` (pellizco o botones para acercar, arrastre). La geometría es `trace_layout.dart`, portada tal cual de `trace-layout.ts`. La lista de pasos con el mismo contenido va siempre al lado (debajo en compacto) y cada flecha se anuncia a los lectores de pantalla; tocar una flecha o un paso muestra su detalle.
+- `LatencyChart.tsx` dibuja el historial de un proveedor (pantalla que React ya no enlaza): aquí `RouteLatencyChart` pinta con `CustomPainter` la latencia (promedio y máximo) de las rutas más usadas, con su tabla alternativa.
+- Los contadores «En vivo» no parpadean al cambiar; el estado se anuncia con texto («En vivo · actualizado…», «En pausa», «Sin conexión»). Se refrescan cada 3 s (resumen 30 s, webhooks 15 s, flujo y mapa 10 s) y no con la app en segundo plano. Los contadores de proceso se reinician con el servidor, como avisa la pantalla.
+- Los CSV (conciliación y trazabilidad) usan `FileSaver` igual que el de reservas.
+- Las listas son tablas con desplazamiento horizontal en ancho y tarjetas en compacto; los formularios, pantalla completa en compacto.
+
 
 **Admin adaptable:** en ancho (≥ 600) las listas son tablas que se desplazan en horizontal si no caben; en compacto (< 600, Android) son tarjetas. Los formularios y detalles son diálogos centrados en ancho y pantalla completa (con las acciones fijas abajo) en compacto; las confirmaciones son diálogo u hoja inferior (`features/admin/presentation/widgets/`).
 
@@ -99,7 +109,7 @@ lib/
     money/             Money en unidades menores enteras
     time/              America/Guayaquil, formateo es_EC
     widgets/           kit de UI: botón, campo, tarjeta, insignia, estados, shells adaptables
-  features/            home, account, admin (shell, menú y las páginas de F4), placeholder
+  features/            home, account, admin (shell, menú y las páginas de F4 y F5)
   core/files/          save_file.dart: guardar/compartir archivos (import condicional web/io)
 test/                  money, time, sesión, ApiClient/ProblemDetails, guardas, widgets (home y router)
 web/                   index.html, _redirects (SPA), favicon
@@ -144,4 +154,4 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## Pendiente (siguientes fases)
 
-F5 admin II (usuarios, finanzas, webhooks, trazabilidad, observabilidad) · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
+F6 endurecimiento y cambio del sitio principal. Detalle en el plan.

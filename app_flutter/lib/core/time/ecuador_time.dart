@@ -118,6 +118,16 @@ String formatTime(String iso, [String zone = systemTimeZone]) {
   }
 }
 
+/// "2026-10-15T13:00:00Z" -> "08:00:00": reloj con segundos, para lo que se
+/// refresca solo (Ecuador por defecto).
+String formatClock(String iso, [String zone = systemTimeZone]) {
+  try {
+    return DateFormat('HH:mm:ss', _locale).format(_wall(iso, zone));
+  } on Object {
+    return iso.length >= 19 ? iso.substring(11, 19) : '--:--:--';
+  }
+}
+
 /// "2026-10-15T13:00:00Z" -> "jue, 15 oct" (día corto con día de la semana).
 String formatWeekdayDate(String iso, [String zone = systemTimeZone]) {
   try {

@@ -12,10 +12,16 @@ import 'package:ram_alliance_app/features/account/presentation/register_page.dar
 import 'package:ram_alliance_app/features/account/presentation/verify_email_page.dart';
 import 'package:ram_alliance_app/features/admin/admin_shell.dart';
 import 'package:ram_alliance_app/features/admin/presentation/airports/admin_airports_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/audit/admin_audit_page.dart';
 import 'package:ram_alliance_app/features/admin/presentation/dashboard/admin_dashboard_page.dart';
 import 'package:ram_alliance_app/features/admin/presentation/flights/admin_flights_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/invoices/admin_booking_billing_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/invoices/admin_invoices_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/observability/admin_observability_page.dart';
 import 'package:ram_alliance_app/features/admin/presentation/orders/admin_orders_page.dart';
 import 'package:ram_alliance_app/features/admin/presentation/reservations/admin_reservations_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/users/admin_users_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/webhooks/admin_webhooks_page.dart';
 import 'package:ram_alliance_app/features/checkout/presentation/checkout_page.dart';
 import 'package:ram_alliance_app/features/experiences/presentation/experience_detail_page.dart';
 import 'package:ram_alliance_app/features/experiences/presentation/experiences_page.dart';
@@ -27,7 +33,6 @@ import 'package:ram_alliance_app/features/orders/presentation/confirmation_page.
 import 'package:ram_alliance_app/features/orders/presentation/retrieve_order_page.dart';
 import 'package:ram_alliance_app/features/orders/presentation/verify_ticket_page.dart';
 import 'package:ram_alliance_app/features/placeholder/not_found_page.dart';
-import 'package:ram_alliance_app/features/placeholder/placeholder_page.dart';
 import 'package:ram_alliance_app/features/results/presentation/results_page.dart';
 
 /// Una ruta sin animación de transición. Las páginas devuelven un alto
@@ -43,14 +48,11 @@ GoRoute _page(
       NoTransitionPage<void>(key: state.pageKey, child: build(context, state)),
 );
 
-GoRoute _todo(String path, String pageName) =>
-    _page(path, (context, state) => PlaceholderPage(name: pageName));
-
 /// Construye el router con las mismas rutas que `frontend/src/routes/index.tsx`
 /// (los QR ya emitidos apuntan a `/verificar/:codigo`).
 ///
-/// Las páginas que aún no se migran muestran [PlaceholderPage] con el nombre
-/// de la página de React.
+/// Desde F5 todas las páginas están migradas: no queda ninguna ruta de
+/// relleno.
 GoRouter buildRouter({
   required Session? Function() readSession,
   required Listenable refresh,
@@ -148,12 +150,29 @@ GoRouter buildRouter({
             '/admin/aeropuertos',
             (context, state) => const AdminAirportsPage(),
           ),
-          _todo('/admin/usuarios', 'AdminUsersPage'),
-          _todo('/admin/facturacion', 'AdminInvoicesPage'),
-          _todo('/admin/facturacion-booking', 'AdminBookingBillingPage'),
-          _todo('/admin/auditoria', 'AdminAuditPage'),
-          _todo('/admin/webhooks', 'AdminWebhooksPage'),
-          _todo('/admin/observabilidad', 'AdminObservabilityPage'),
+          _page('/admin/usuarios', (context, state) => const AdminUsersPage()),
+          _page(
+            '/admin/facturacion',
+            (context, state) => const AdminInvoicesPage(),
+          ),
+          _page(
+            '/admin/facturacion-booking',
+            (context, state) => const AdminBookingBillingPage(),
+          ),
+          _page(
+            '/admin/auditoria',
+            (context, state) =>
+                AdminAuditPage(query: state.uri.queryParameters),
+          ),
+          _page(
+            '/admin/webhooks',
+            (context, state) =>
+                AdminWebhooksPage(query: state.uri.queryParameters),
+          ),
+          _page(
+            '/admin/observabilidad',
+            (context, state) => const AdminObservabilityPage(),
+          ),
         ],
       ),
     ],
