@@ -41,11 +41,16 @@ export class RuntimeMetrics {
   private readonly jobs = new Map<string, JobStat>();
   /** State of the links with partners (Booking's stock push and webhook subscription), as last reported by their service. */
   private readonly integrations = new Map<string, Record<string, unknown>>();
+  private readonly statuses = new Map<string, number>();
   private rateLimited = 0;
   private requests = 0;
+  private deadLetters = 0;
+  /** Messages waiting in the dead-letter queue, as last read from the broker (null = never read). */
+  private dlqMessages: number | null = null;
 
   recordRequest(method: string, route: string, status: number, durationMs: number): void {
     this.requests += 1;
+    bump(this.statuses, String(status)); // bounded by the number of HTTP statuses
     const key = `${method} ${route}`;
     let stat = this.routes.get(key);
     if (!stat) {
@@ -71,6 +76,28 @@ export class RuntimeMetrics {
 
   recordConsumerFailure(type: string): void {
     bump(this.consumerFailures, type);
+  }
+
+  recordDeadLetter(): void {
+    this.deadLetters += 1;
+  }
+
+  setDlqMessages(count: number): void {
+    this.dlqMessages = count;
+  }
+
+  /** Raw counters for the Prometheus exposition (common/prometheus-metrics.ts). */
+  counters() {
+    return {
+      statuses: new Map(this.statuses),
+      problemCodes: new Map(this.problemCodes),
+      events: new Map(this.events),
+      consumerFailures: new Map(this.consumerFailures),
+      jobs: new Map(this.jobs),
+      rateLimited: this.rateLimited,
+      deadLetters: this.deadLetters,
+      dlqMessages: this.dlqMessages,
+    };
   }
 
   recordRateLimited(): void {

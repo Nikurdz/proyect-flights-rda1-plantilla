@@ -17,6 +17,7 @@ describe('activityGate', () => {
   it('does not count health probes as use', () => {
     expect(isProbePath('/api/v1/health')).toBe(true);
     expect(isProbePath('/api/v1/health/live')).toBe(true);
+    expect(isProbePath('/api/v1/metrics')).toBe(true);
     expect(isProbePath('/api/v1/mercados/ec')).toBe(false);
     expect(isProbePath('/api/v1/admin/observabilidad/health-check')).toBe(false);
   });

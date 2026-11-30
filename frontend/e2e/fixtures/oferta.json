@@ -1,0 +1,23 @@
+{
+  "ofertaId": "33333333-3333-4333-8333-333333333333",
+  "estado": "ABIERTA",
+  "mercado": "ec",
+  "moneda": "USD",
+  "trayectos": [
+    {
+      "itinerarioId": "11111111-1111-4111-8111-111111111111",
+      "numeroVuelo": "RA100",
+      "origen": "UIO",
+      "destino": "GYE",
+      "salida": "2030-06-15T14:30:00.000Z",
+      "llegada": "2030-06-15T15:25:00.000Z",
+      "familia": "BASIC",
+      "total": { "moneda": "USD", "monto": "86.00" }
+    }
+  ],
+  "pasajeros": { "adultos": 1, "jovenes": 0, "ninos": 0, "infantes": 0 },
+  "total": { "moneda": "USD", "monto": "86.00" },
+  "venceEn": "2030-01-01T00:00:00.000Z",
+  "segundosRestantes": 900,
+  "faltantes": ["PASAJEROS", "FACTURACION", "CONDICIONES"]
+}

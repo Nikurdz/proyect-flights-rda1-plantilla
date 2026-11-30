@@ -42,4 +42,19 @@ describe('RuntimeMetrics', () => {
     m.recordJob('reconciliacion', { durationMs: 8, result: { pagos: 2, anuncios: 0 } });
     expect(m.snapshot().jobs.reconciliacion).toMatchObject({ runs: 2, failures: 1, lastError: null, lastResult: { pagos: 2, anuncios: 0 }, lastDurationMs: 8 });
   });
+
+  it('keeps the counters the Prometheus exposition reads', () => {
+    const m = new RuntimeMetrics();
+    m.recordRequest('GET', '/a', 200, 1);
+    m.recordRequest('GET', '/a', 200, 1);
+    m.recordRequest('GET', '/b', 503, 1);
+    m.recordDeadLetter();
+    m.setDlqMessages(7);
+    const c = m.counters();
+    expect(c.statuses.get('200')).toBe(2);
+    expect(c.statuses.get('503')).toBe(1);
+    expect(c.deadLetters).toBe(1);
+    expect(c.dlqMessages).toBe(7);
+    expect(new RuntimeMetrics().counters().dlqMessages).toBeNull();
+  });
 });

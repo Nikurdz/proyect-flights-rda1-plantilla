@@ -10,7 +10,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default tseslint.config(
   {
-    ignores: ['dist/', 'node_modules/', 'coverage/', 'src/api/schema.d.ts'],
+    ignores: ['dist/', 'dist-e2e/', 'playwright-report/', 'test-results/', 'node_modules/', 'coverage/', 'src/api/schema.d.ts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -37,7 +37,7 @@ export default tseslint.config(
   },
   {
     // Node-side files: tooling configs.
-    files: ['*.config.{js,ts}', 'vite.config.ts', 'scripts/**/*.mjs'],
+    files: ['*.config.{js,ts}', 'vite.config.ts', 'scripts/**/*.mjs', 'e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

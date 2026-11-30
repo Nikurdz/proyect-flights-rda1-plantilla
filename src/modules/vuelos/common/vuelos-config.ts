@@ -180,6 +180,12 @@ export function loadVuelosConfig(config: ConfigService): VuelosConfig {
     errors.push('JWT_SECRET is still the placeholder from .env.example; set a real random secret in production');
   }
 
+  // Token of the Prometheus scrape (GET /api/v1/metrics). Optional: without it only an ADMIN access token is accepted.
+  const metricsToken = config.get<string>('METRICS_TOKEN', '').trim();
+  if (metricsToken && metricsToken.length < 24) {
+    errors.push('METRICS_TOKEN must have at least 24 characters when set');
+  }
+
   // Personal data at rest: an explicit key in production; in development a key derived from
   // JWT_SECRET keeps the setup to one secret (HKDF, so the two uses never share raw material).
   let dataEncryptionKey = Buffer.alloc(0);

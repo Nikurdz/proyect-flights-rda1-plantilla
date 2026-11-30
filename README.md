@@ -105,6 +105,8 @@ Detalle en [contracts/README.md](contracts/README.md).
 | S10 · observabilidad | [ecommerce/observabilidad](src/modules/vuelos/ecommerce/observabilidad/README.md), [vuelos/common](src/modules/vuelos/common/README.md) |
 | S11 · seguridad | [vuelos/auth](src/modules/vuelos/auth/README.md), [vuelos/v2](src/modules/vuelos/v2/README.md), [vuelos/common](src/modules/vuelos/common/README.md) |
 
+**Cumplimiento S6-S11** → [CUMPLIMIENTO-SEMANAS-6-11.md](src/modules/vuelos/docs/RDA2-docs/CUMPLIMIENTO-SEMANAS-6-11.md) (evidencia por requisito, OWASP, matriz RBAC).
+
 **(b) Auditorías C01-C14** → todas en [auditorias/README.md](src/modules/vuelos/docs/RDA2-docs/auditorias/README.md).
 
 ## Más documentación

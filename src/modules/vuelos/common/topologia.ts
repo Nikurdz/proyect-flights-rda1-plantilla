@@ -105,6 +105,7 @@ export const ACCIONES: Readonly<Record<string, Enlace>> = {
   'acceso.login': { origen: 'web', destino: 'identidad' },
   'acceso.login_fallido': { origen: 'web', destino: 'identidad' },
   'acceso.invitado': { origen: 'web', destino: 'identidad' },
+  'acceso.denegado': { origen: 'web', destino: 'identidad' },
   'oauth2.token': { origen: 'booking', destino: 'identidad' },
   'oauth2.token_fallido': { origen: 'booking', destino: 'identidad' },
   'webhook.suscrito': { origen: 'booking', destino: 'webhooks' },

@@ -67,6 +67,15 @@ describe('event contracts', () => {
     expect(registry.validar('tipo.sin.contrato', {})).toEqual({ ok: true, major: null, errors: '' });
   });
 
+  it('loads v1 and v2 of hold.expired but keeps publishing v1 (PUBLISHED_MAJOR)', () => {
+    expect(registry.majorsOf('hold.expired')).toEqual([1, 2]);
+    expect(registry.majorOf('hold.expired')).toBe(1);
+    const v1Payload = { holdId: 'h1', ownerId: 'u1', status: 'EXPIRED' };
+    expect(registry.validar('hold.expired', v1Payload).ok).toBe(true);
+    expect(registry.validarMajor('hold.expired', 2, v1Payload).ok).toBe(false);
+    expect(registry.validarMajor('hold.expired', 2, { ...v1Payload, seatsReleased: 2, expiredAt: new Date().toISOString() }).ok).toBe(true);
+  });
+
   it('keeps the highest major of a type and ignores files that are not schemas', () => {
     expect(new EventSchemaRegistry(join(SRC, '..', '..', '..', 'contracts', 'eventos')).majorOf('OrdenEmitida')).toBe(1);
   });

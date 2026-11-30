@@ -1,0 +1,504 @@
+{
+  "consumer": {
+    "name": "vuelos-frontend"
+  },
+  "interactions": [
+    {
+      "description": "la creacion de una sesion de invitado",
+      "providerStates": [
+        {
+          "name": "la plataforma admite sesiones de invitado"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Accept": "application/json"
+        },
+        "method": "POST",
+        "path": "/api/v1/auth/invitado"
+      },
+      "response": {
+        "body": {
+          "accessToken": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJndWVzdDoxIn0.firma",
+          "expiresIn": 3600,
+          "tokenType": "Bearer"
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.accessToken": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.expiresIn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.tokenType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      }
+    },
+    {
+      "description": "una busqueda de aeropuertos por texto",
+      "providerStates": [
+        {
+          "name": "el catalogo de aeropuertos esta sembrado"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Accept": "application/json"
+        },
+        "method": "GET",
+        "path": "/api/v1/localidades",
+        "query": {
+          "q": [
+            "quito"
+          ]
+        }
+      },
+      "response": {
+        "body": [
+          {
+            "ciudad": "Quito",
+            "iata": "UIO",
+            "nombre": "Mariscal Sucre",
+            "pais": "EC",
+            "paisNombre": "Ecuador",
+            "zonaHoraria": "America/Guayaquil"
+          }
+        ],
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].ciudad": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].iata": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].nombre": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].pais": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].paisNombre": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].zonaHoraria": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    },
+    {
+      "description": "una busqueda de disponibilidad solo ida",
+      "providerStates": [
+        {
+          "name": "hay vuelos directos BOG-MDE en la fecha buscada"
+        }
+      ],
+      "request": {
+        "headers": {
+          "Accept": "application/json"
+        },
+        "method": "GET",
+        "path": "/api/v1/disponibilidad",
+        "query": {
+          "adt": [
+            "1"
+          ],
+          "cabin": [
+            "ECONOMY"
+          ],
+          "chd": [
+            "0"
+          ],
+          "destination": [
+            "MDE"
+          ],
+          "inf": [
+            "0"
+          ],
+          "origin": [
+            "BOG"
+          ],
+          "outbound": [
+            "2030-01-15"
+          ],
+          "trip": [
+            "OW"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "mercado": "ec",
+          "moneda": "USD",
+          "sinDisponibilidad": false,
+          "trayectos": [
+            {
+              "fecha": "2030-01-15",
+              "itinerarios": [
+                {
+                  "agotado": false,
+                  "destino": {
+                    "ciudad": "Medellin",
+                    "iata": "MDE",
+                    "nombre": "Jose Maria Cordova"
+                  },
+                  "duracionMinutos": 55,
+                  "escalas": 0,
+                  "familiaDesde": "BASIC",
+                  "itinerarioId": "7f0f7b1e-3c6c-4b0e-9d54-2f6a4c1a0a11",
+                  "llegada": "2030-01-15T12:55:00.000Z",
+                  "numeroVuelo": "AV130",
+                  "operador": {
+                    "codigo": "AV",
+                    "nombre": "Avianca"
+                  },
+                  "origen": {
+                    "ciudad": "Bogota",
+                    "iata": "BOG",
+                    "nombre": "El Dorado"
+                  },
+                  "precioDesde": {
+                    "moneda": "USD",
+                    "monto": "88.00"
+                  },
+                  "salida": "2030-01-15T12:00:00.000Z"
+                }
+              ],
+              "sentido": "IDA"
+            }
+          ]
+        },
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "matchingRules": {
+          "body": {
+            "$.mercado": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.moneda": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.sinDisponibilidad": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.trayectos[*].fecha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].agotado": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].destino.ciudad": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].destino.iata": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].destino.nombre": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].duracionMinutos": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].escalas": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].familiaDesde": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].itinerarioId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].llegada": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].numeroVuelo": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].operador.codigo": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].operador.nombre": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].origen.ciudad": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].origen.iata": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].origen.nombre": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].precioDesde.moneda": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].precioDesde.monto": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d+\\.\\d{2}$"
+                }
+              ]
+            },
+            "$.trayectos[*].itinerarios[*].salida": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+                }
+              ]
+            },
+            "$.trayectos[*].sentido": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(IDA|VUELTA)$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      }
+    }
+  ],
+  "metadata": {
+    "pact-js": {
+      "version": "17.1.4"
+    },
+    "pactRust": {
+      "ffi": "0.5.8",
+      "models": "1.3.16"
+    },
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  },
+  "provider": {
+    "name": "vuelos-api"
+  }
+}

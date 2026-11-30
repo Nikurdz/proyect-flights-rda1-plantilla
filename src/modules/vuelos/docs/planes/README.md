@@ -56,6 +56,7 @@ Un plan antes de cada desarrollo, con `PLANTILLA.md`. Una línea por archivo exi
 | [2026-11-12-booking-velocidad-y-holds.md](2026-11-12-booking-velocidad-y-holds.md) | velocidad v2, offset real, holds reemplazables, salud y eventos (pedido de Booking) |
 | [2026-11-13-contenedores-por-microservicio.md](2026-11-13-contenedores-por-microservicio.md) | un contenedor por microservicio (local/demo) |
 | [2026-11-13-rediseno-frontend-nielsen.md](2026-11-13-rediseno-frontend-nielsen.md) | rediseño moderno del frontend y navegación simple (heurísticas de Nielsen) |
+| [2026-11-18-opentelemetry-compra.md](2026-11-18-opentelemetry-compra.md) | spans de OpenTelemetry en la compra de vuelo y `traceparent` en AMQP (propuesta) |
 | [PLANTILLA.md](PLANTILLA.md) | Plantilla de plan |
 
 ## Cómo se conecta

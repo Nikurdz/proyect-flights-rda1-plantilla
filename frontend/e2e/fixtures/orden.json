@@ -1,0 +1,26 @@
+{
+  "ordenId": "44444444-4444-4444-8444-444444444444",
+  "numeroOrden": "ORD-E2E0000001",
+  "pnr": "RAMX7K",
+  "estado": "EMITIDA",
+  "mercado": "ec",
+  "total": { "moneda": "USD", "monto": "86.00" },
+  "itinerarios": [
+    {
+      "numeroVuelo": "RA100",
+      "operador": { "nombre": "RAM Alliance" },
+      "origen": "UIO",
+      "destino": "GYE",
+      "salida": "2030-06-15T14:30:00.000Z",
+      "llegada": "2030-06-15T15:25:00.000Z",
+      "familia": "BASIC"
+    }
+  ],
+  "pasajeros": [
+    { "id": "ADT-1", "tipo": "ADULT", "nombres": "Ana María", "apellidos": "Pérez Gómez", "eTicket": "1357200000001", "asientos": [] }
+  ],
+  "contacto": { "correo": "ana.perez@example.com", "telefono": "+593991234567" },
+  "pago": { "estado": "CAPTURADO", "medio": "TARJETA" },
+  "creadaEn": "2030-06-01T15:00:00.000Z",
+  "historial": ["PENDIENTE_PAGO", "PAGADA", "EMITIDA"]
+}

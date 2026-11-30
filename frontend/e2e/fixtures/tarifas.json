@@ -1,0 +1,56 @@
+{
+  "itinerarioId": "11111111-1111-4111-8111-111111111111",
+  "mercado": "ec",
+  "moneda": "USD",
+  "vigenteHasta": "2030-06-14T23:00:00.000Z",
+  "familias": [
+    {
+      "codigo": "BASIC",
+      "nombre": "Basic",
+      "cabina": "ECONOMY",
+      "precioPorPasajero": [],
+      "totalGrupo": { "moneda": "USD", "monto": "86.00" },
+      "asientosDisponibles": 40,
+      "condiciones": {
+        "equipajeMano": { "incluido": false, "kg": 0 },
+        "equipajeBodega": { "piezas": 0 },
+        "cambio": { "permitido": false },
+        "devolucion": { "permitida": false },
+        "seleccionAsiento": { "incluida": false },
+        "factorAcumulacion": 0.25
+      }
+    },
+    {
+      "codigo": "LIGHT",
+      "nombre": "Light",
+      "cabina": "ECONOMY",
+      "precioPorPasajero": [],
+      "totalGrupo": { "moneda": "USD", "monto": "112.00" },
+      "asientosDisponibles": 32,
+      "condiciones": {
+        "equipajeMano": { "incluido": true, "kg": 10 },
+        "equipajeBodega": { "piezas": 1 },
+        "cambio": { "permitido": true },
+        "devolucion": { "permitida": false },
+        "seleccionAsiento": { "incluida": true },
+        "factorAcumulacion": 0.5
+      }
+    },
+    {
+      "codigo": "FULL",
+      "nombre": "Full",
+      "cabina": "ECONOMY",
+      "precioPorPasajero": [],
+      "totalGrupo": { "moneda": "USD", "monto": "158.00" },
+      "asientosDisponibles": 20,
+      "condiciones": {
+        "equipajeMano": { "incluido": true, "kg": 10 },
+        "equipajeBodega": { "piezas": 2 },
+        "cambio": { "permitido": true },
+        "devolucion": { "permitida": true },
+        "seleccionAsiento": { "incluida": true },
+        "factorAcumulacion": 1
+      }
+    }
+  ]
+}
