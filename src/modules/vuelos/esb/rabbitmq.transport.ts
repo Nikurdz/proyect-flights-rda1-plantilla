@@ -17,6 +17,8 @@ export const Q_DEAD_LETTER = 'q.dead_letter';
 export const Q_ENTRANTES = 'q.vuelos.entrantes';
 export const ENTRANTES_ROUTING_KEYS = ['pagos.payment.confirmed', 'pagos.payment.failed', 'paquetes.package.cancelled'];
 export const MAX_REINTENTOS = 3;
+/** Messages in `q.dead_letter` above which `dlq.alerta` is logged (`DLQ_ALERT_THRESHOLD`). */
+export const DLQ_ALERT_THRESHOLD_POR_DEFECTO = 10;
 /** Every routing key the platform's events travel under: what a per-service queue (`RABBITMQ_SERVICE_QUEUE`) is bound to. */
 export const TODAS_LAS_CLAVES = [Q_CONFIRMADAS, Q_COMPENSACION, Q_GENERAL, ...ENTRANTES_ROUTING_KEYS];
 
@@ -57,6 +59,7 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
   private canal: Canal | null = null;
   private cerrando = false;
   private reconectar?: NodeJS.Timeout;
+  private readonly umbralDlq: number;
   readonly contadores = { publicados: 0, consumidos: 0, reintentados: 0, muertos: 0 };
 
   constructor(
@@ -66,6 +69,8 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
   ) {
     this.url = config.get<string>('RABBITMQ_URL') || undefined;
     this.colaServicio = config.get<string>('RABBITMQ_SERVICE_QUEUE')?.trim() || undefined;
+    const umbral = Number(config.get<string>('DLQ_ALERT_THRESHOLD'));
+    this.umbralDlq = Number.isInteger(umbral) && umbral >= 0 ? umbral : DLQ_ALERT_THRESHOLD_POR_DEFECTO;
   }
 
   get activo(): boolean {
@@ -163,7 +168,9 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
     } catch {
       // Not an event: it can never succeed, so it goes straight to the dead letters.
       this.contadores.muertos++;
+      runtimeMetrics.recordDeadLetter();
       canal.nack(mensaje, false, false);
+      await this.vigilarDlq(canal);
       return;
     }
     const { fallos } = await this.bus.despachar(evento);
@@ -188,6 +195,21 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
     this.contadores.muertos++;
     runtimeMetrics.recordConsumerFailure(`${evento.type}:dead_letter`);
     this.logger.error(`Event ${evento.type} (${evento.id}) failed ${MAX_REINTENTOS} times; moved to ${Q_DEAD_LETTER}`);
+    runtimeMetrics.recordDeadLetter();
     canal.nack(mensaje, false, false);
+    await this.vigilarDlq(canal, evento.correlationId);
+  }
+
+  /** Reads the size of the dead-letter queue (gauge `vuelos_dlq_mensajes`) and warns when it passes the threshold. Never throws. */
+  private async vigilarDlq(canal: Canal, correlationId?: string): Promise<void> {
+    try {
+      const { messageCount } = await canal.checkQueue(Q_DEAD_LETTER);
+      runtimeMetrics.setDlqMessages(messageCount);
+      if (messageCount > this.umbralDlq) {
+        this.logger.warn(JSON.stringify({ evento: 'dlq.alerta', cola: Q_DEAD_LETTER, mensajes: messageCount, umbral: this.umbralDlq, ...(correlationId ? { correlationId } : {}) }));
+      }
+    } catch {
+      // Monitoring only: a failed read changes nothing about the retries.
+    }
   }
 }

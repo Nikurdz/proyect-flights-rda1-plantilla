@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://ram-alliance.example/eventos/hold.expired/2",
+  "title": "hold.expired",
+  "description": "El bloqueo de cupos venció y el inventario se restauró. v2: expiredAt y seatsReleased pasan a ser obligatorios.",
+  "x-event-type": "hold.expired",
+  "x-schema-version": "2.0.0",
+  "type": "object",
+  "required": [
+    "holdId",
+    "ownerId",
+    "status",
+    "seatsReleased",
+    "expiredAt"
+  ],
+  "properties": {
+    "holdId": {
+      "type": "string"
+    },
+    "ownerId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "seatsReleased": {
+      "type": "number"
+    },
+    "expiredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

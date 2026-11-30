@@ -15,7 +15,7 @@
 
 - `main.ts` → `app.module.ts` → `modules/vuelos/vuelos.module.ts`.
 - Producción (Azure Container Apps) corre un único proceso con `main.ts`; `servicios/` solo se usa en `docker-compose.microservicios.yml`.
-- La base de datos se configura en `common/typeorm-config.ts` (TLS con `DB_SSL_CA`, pool `DB_POOL_MAX`).
+- La base de datos se configura en `common/typeorm-config.ts` (TLS con `?sslmode=require`; `DB_SSL_CA` es opcional, solo para una CA privada; pool `DB_POOL_MAX`).
 
 ## Más a fondo
 

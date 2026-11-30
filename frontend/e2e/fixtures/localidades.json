@@ -1,0 +1,5 @@
+[
+  { "iata": "UIO", "ciudad": "Quito", "nombre": "Mariscal Sucre", "pais": "EC", "paisNombre": "Ecuador", "zonaHoraria": "America/Guayaquil" },
+  { "iata": "GYE", "ciudad": "Guayaquil", "nombre": "José Joaquín de Olmedo", "pais": "EC", "paisNombre": "Ecuador", "zonaHoraria": "America/Guayaquil" },
+  { "iata": "GPS", "ciudad": "Galápagos", "nombre": "Seymour", "pais": "EC", "paisNombre": "Ecuador", "zonaHoraria": "Pacific/Galapagos" }
+]

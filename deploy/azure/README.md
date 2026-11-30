@@ -11,18 +11,18 @@
 
 ## Cómo se conecta
 
-Imagen: `Dockerfile` raíz → `.github/workflows/container.yml` → GHCR. Base: Aiven. Frontend: Netlify. Ver [deploy/README](../README.md) y [workflows](../../.github/workflows/README.md). Auditoría: [C05](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md).
+Imagen: `Dockerfile` raíz → `.github/workflows/container.yml` → GHCR. Base: Azure Database for PostgreSQL (brazilsouth). Frontend: Netlify. Ver [deploy/README](../README.md) y [workflows](../../.github/workflows/README.md). Auditoría: [C05](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md).
 
 ## Detalle
 
-El backend corre como contenedor en **Azure Container Apps** (plan de consumo, sin Log Analytics). La base de datos sigue en Aiven y el frontend en Netlify.
+El backend corre como contenedor en **Azure Container Apps** (plan de consumo, sin Log Analytics). La base de datos es Azure Database for PostgreSQL Flexible Server (ver [Base de datos](#base-de-datos)) y el frontend está en Netlify.
 
 - 0,25 vCPU / 0,5 GiB, **máximo 1 réplica** (los jobs, el debounce del stock y los límites viven en memoria: dos réplicas los duplicarían).
 - **Escala a cero** por defecto (`MIN_REPLICAS=0`): coste casi nulo, pero mientras duerme no se envía stock a Booking ni corren la reconciliación y los webhooks, y la primera llamada espera el arranque (migración + seed + Nest, unos 15–30 s). Cada despertar vuelve a enviar todo el stock. Para tenerla siempre encendida: `MIN_REPLICAS=1 ./crear.sh` (≈ 3–10 USD/mes). **Para una sesión de pruebas con Booking úsalo siempre**: dormida no llegan a Booking ni el stock ni los webhooks (check-in, cancelación, estado del vuelo).
 - La imagen se construye en GitHub Actions (`.github/workflows/container.yml`) y se publica en GitHub Container Registry. El despliegue a Azure lo haces tú con `az`, sin secretos de Azure en GitHub.
 
 - **Arranque:** el contenedor ejecuta `npm run start:container`: migra, lanza el seed **en segundo plano** y arranca la API sin esperarlo (con la base lejos, el seed puede tardar minutos y la sonda de arranque reiniciaría el contenedor). Las líneas del seed (`Flights: … (N s)`, `Demo scenarios: …`) salen en el log después de `Nest application successfully started`.
-- **Regiones:** la suscripción Azure for Students solo permite `westus`, `chilecentral`, `francecentral`, `spaincentral` y `brazilsouth` (por defecto `westus`, la más cercana a la base de Aiven, que está en Nueva Jersey: aun así cada consulta tarda ~200 ms y una búsqueda ~1,4 s. Aceptado; la solución real sería un PostgreSQL en Azure en la misma región).
+- **Regiones:** la suscripción Azure for Students solo permite `westus`, `chilecentral`, `francecentral`, `spaincentral` y `brazilsouth` (la API va en `westus`; la base está en `brazilsouth` porque westus no ofrece B1ms a Azure for Students: hay ~150-170 ms por consulta entre regiones. Conocido y aceptado).
 
 ## Una sola vez
 
@@ -36,10 +36,53 @@ El backend corre como contenedor en **Azure Container Apps** (plan de consumo, s
    ./crear.sh
    ```
    Imprime la URL base v2, la del token y las IP salientes.
-6. **Aiven:** si restringe por IP, permite las IP salientes que imprimió el script.
+6. **Base de datos:** crea el servidor PostgreSQL (sección siguiente) y pon su cadena en `DATABASE_URL`. La regla "Allow Azure services" ya deja pasar a la app.
 7. **Netlify:** pon `VITE_API_URL=https://<fqdn>/api/v1` y vuelve a desplegar el frontend; añade el origen de Netlify en `CORS_ORIGINS`.
 8. **Booking:** avísales de la URL nueva (`https://<fqdn>/api/v2/vuelos` y `.../api/v2/oauth2/token`) y de que la primera llamada tras un reposo tarda unos segundos.
 9. Railway ya no se usa; no dejes un segundo servidor activo (enviaría el mismo stock y duplicaría jobs).
+
+## Base de datos
+
+Producción usa **Azure Database for PostgreSQL Flexible Server** `vuelos-pg-a02cde` (grupo `rg-ram-alliance`, región `brazilsouth`). Sustituye a Aiven, cuya prueba terminó y quedó apagado (los datos no se recuperaron). Es gratis 12 meses con Azure for Students (750 h de B1ms + 32 GB).
+
+- Standard_B1ms Burstable, 32 GB, PostgreSQL 16, base `vuelos`, backups de 7 días, sin HA.
+- Acceso público solo con la regla "Allow Azure services" (0.0.0.0).
+- Extensión `UUID-OSSP` permitida con el parámetro `azure.extensions`.
+- Certificado público: **no se configura `DB_SSL_CA`**. `DATABASE_URL` termina en `?sslmode=require` y `common/db-ssl.ts` deja decidir al driver.
+- `brazilsouth` porque westus no ofrece B1ms a Azure for Students y las regiones del oeste de EE. UU. están bloqueadas por política. La API sigue en `westus` (~150-170 ms por consulta entre regiones).
+
+Crear (una sola vez):
+
+```bash
+az provider register --namespace Microsoft.DBforPostgreSQL      # una vez por suscripción
+az postgres flexible-server create -g rg-ram-alliance -n <srv> --location brazilsouth \
+  --tier Burstable --sku-name Standard_B1ms --storage-size 32 --version 16 \
+  --admin-user <usuario> --admin-password <clave> \
+  --public-access 0.0.0.0 --backup-retention 7
+az postgres flexible-server db create -g rg-ram-alliance -s <srv> -n vuelos
+az postgres flexible-server parameter set -g rg-ram-alliance --server-name <srv> \
+  --name azure.extensions --value UUID-OSSP
+```
+
+Cambiar la base en la Container App (`desplegar.sh` solo cambia la imagen; los secretos y variables se cambian aparte):
+
+```bash
+az containerapp secret set -g rg-ram-alliance -n vuelos-api --secrets <nombre-del-secreto>="postgres://<usuario>:<clave>@<srv>.postgres.database.azure.com:5432/vuelos?sslmode=require"
+az containerapp update -g rg-ram-alliance -n vuelos-api --remove-env-vars DB_SSL_CA   # solo si quedó la CA antigua de Aiven
+```
+
+Usa el nombre del secreto que ya tiene la app para `DATABASE_URL` (`az containerapp show ... --query properties.configuration.secrets[].name`; no imprimas sus valores). Actualiza también `.env.azure` (no se sube).
+
+Seed manual en una base nueva: el seed del contenedor corre en segundo plano y puede cortarse si la réplica escala a cero (`minReplicas` 0). Ejecútalo una vez desde local con una regla de firewall temporal para tu IP:
+
+```bash
+az postgres flexible-server firewall-rule create -g rg-ram-alliance -s <srv> -n temp-seed-local \
+  --start-ip-address <tu-ip> --end-ip-address <tu-ip>
+# con las variables de .env.azure cargadas en el entorno:
+SEED_DEMO_SCENARIOS=false WEBHOOKS_ALLOW_PRIVATE_HOSTS=false NODE_ENV=production \
+  node dist/modules/vuelos/seed/seed.js
+az postgres flexible-server firewall-rule delete -g rg-ram-alliance -s <srv> -n temp-seed-local --yes
+```
 
 ## Cada versión nueva
 

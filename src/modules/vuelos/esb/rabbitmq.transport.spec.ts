@@ -1,4 +1,6 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { runtimeMetrics } from '../common/runtime-metrics';
 import { BOOKING_CLOUD_EVENT_PREFIX } from '../common/cloud-events';
 import { DomainEventBus } from '../common/domain-event-bus';
 import { EXCHANGE, MAX_REINTENTOS, Q_COMPENSACION, Q_CONFIRMADAS, Q_GENERAL, RabbitMqTransport, TODAS_LAS_CLAVES, colaDe } from './rabbitmq.transport';
@@ -33,6 +35,7 @@ function brokerFalso(opciones: { falloPublicar?: boolean } = {}) {
     }),
     ack: jest.fn((m: unknown) => acks.push(m)),
     nack: jest.fn((mensaje: unknown, _all: boolean, requeue: boolean) => nacks.push({ mensaje, requeue })),
+    checkQueue: jest.fn().mockResolvedValue({ queue: 'q.dead_letter', messageCount: 0, consumerCount: 0 }),
     close: jest.fn().mockResolvedValue(undefined),
   };
   const conexion = { on: jest.fn(), createConfirmChannel: jest.fn().mockResolvedValue(canal), close: jest.fn().mockResolvedValue(undefined) };
@@ -42,7 +45,7 @@ function brokerFalso(opciones: { falloPublicar?: boolean } = {}) {
   return { canal, conectar, consumidores, publicados, acks, nacks, entrega };
 }
 
-const config = (url?: string) => ({ get: (k: string) => (k === 'RABBITMQ_URL' ? url : undefined) }) as unknown as ConfigService;
+const config = (url?: string, extra: Record<string, string> = {}) => ({ get: (k: string) => (k === 'RABBITMQ_URL' ? url : extra[k]) }) as unknown as ConfigService;
 
 describe('RabbitMqTransport', () => {
   const crear = async (url: string | undefined, broker = brokerFalso()) => {
@@ -110,6 +113,51 @@ describe('RabbitMqTransport', () => {
     expect(broker.nacks[0].requeue).toBe(false); // → q.dead_letter through the dead-letter exchange
     expect(transporte.contadores).toMatchObject({ reintentados: 3, muertos: 1, consumidos: 0 });
     await transporte.onModuleDestroy();
+  });
+
+  describe('DLQ alert', () => {
+    const matar = async (broker: ReturnType<typeof brokerFalso>, bus: DomainEventBus) => {
+      bus.subscribe('PagoAnulado', () => {
+        throw new Error('boom');
+      });
+      await bus.publish('PagoAnulado', 'p1', { pagoId: 'p1' });
+      for (let intento = 0; intento <= MAX_REINTENTOS; intento++) {
+        broker.consumidores.get(Q_COMPENSACION)!(broker.entrega(broker.publicados[broker.publicados.length - 1]));
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+
+    it('logs dlq.alerta with the correlation id when the queue passes the threshold, and exposes the size', async () => {
+      const broker = brokerFalso();
+      broker.canal.checkQueue.mockResolvedValue({ messageCount: 4 });
+      const bus = new DomainEventBus();
+      const transporte = new RabbitMqTransport(bus, config('amqp://fake', { DLQ_ALERT_THRESHOLD: '3' }), broker.conectar);
+      await transporte.onModuleInit();
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const antes = runtimeMetrics.counters().deadLetters;
+      await matar(broker, bus);
+      const alerta = warn.mock.calls.map((c) => String(c[0])).find((m) => m.includes('dlq.alerta'));
+      expect(alerta).toBeDefined();
+      expect(JSON.parse(alerta!)).toMatchObject({ evento: 'dlq.alerta', mensajes: 4, umbral: 3, correlationId: expect.any(String) });
+      expect(runtimeMetrics.counters().deadLetters).toBe(antes + 1);
+      expect(runtimeMetrics.counters().dlqMessages).toBe(4);
+      warn.mockRestore();
+      await transporte.onModuleDestroy();
+    });
+
+    it('stays quiet at or below the default threshold of 10 and survives a failing checkQueue', async () => {
+      const broker = brokerFalso();
+      broker.canal.checkQueue.mockResolvedValueOnce({ messageCount: 10 }).mockRejectedValueOnce(new Error('channel closed'));
+      const { bus, transporte } = await crear('amqp://fake', broker);
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      await matar(broker, bus);
+      expect(warn.mock.calls.some((c) => String(c[0]).includes('dlq.alerta'))).toBe(false);
+      await matar(broker, bus); // checkQueue rejects: nothing thrown, retries behave as always
+      expect(transporte.contadores.muertos).toBe(2);
+      expect(warn.mock.calls.some((c) => String(c[0]).includes('dlq.alerta'))).toBe(false);
+      warn.mockRestore();
+      await transporte.onModuleDestroy();
+    });
   });
 
   it('dead-letters a message that is not an event', async () => {

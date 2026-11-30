@@ -37,8 +37,18 @@ function candidateDirs(): string[] {
 
 const FILE_PATTERN = /^(.+)\.v(\d+)\.schema\.json$/;
 
+/**
+ * Major version the code PUBLISHES for a type when it is not the highest one on disk. A `.v2` file can sit in
+ * `contracts/eventos/` (published for consumers to prepare) while producers keep emitting v1: the type is listed here
+ * until the code is migrated. A type that is not listed uses its highest major.
+ */
+export const PUBLISHED_MAJOR: Readonly<Record<string, number>> = { 'hold.expired': 1 };
+
 export class EventSchemaRegistry {
+  /** The schema in force for publishing (see `PUBLISHED_MAJOR`). */
   private readonly entries = new Map<string, EventSchemaEntry>();
+  /** Every major loaded, by type. */
+  private readonly byMajor = new Map<string, Map<number, EventSchemaEntry>>();
 
   constructor(directory?: string) {
     const dir = directory ?? candidateDirs().find((d) => existsSync(d));
@@ -49,11 +59,15 @@ export class EventSchemaRegistry {
       const match = FILE_PATTERN.exec(file);
       if (!match) continue;
       const [, type, major] = match;
-      const current = this.entries.get(type);
-      // The highest major wins for new events; older majors stay in the repository for consumers that still need them.
-      if (current && current.major > Number(major)) continue;
       const schema = JSON.parse(readFileSync(join(dir, file), 'utf8')) as object;
-      this.entries.set(type, { type, major: Number(major), validate: ajv.compile(schema) });
+      const entry: EventSchemaEntry = { type, major: Number(major), validate: ajv.compile(schema) };
+      const majors = this.byMajor.get(type) ?? new Map<number, EventSchemaEntry>();
+      majors.set(entry.major, entry);
+      this.byMajor.set(type, majors);
+    }
+    for (const [type, majors] of this.byMajor) {
+      const wanted = PUBLISHED_MAJOR[type] ?? Math.max(...majors.keys());
+      this.entries.set(type, majors.get(wanted) ?? majors.get(Math.max(...majors.keys()))!);
     }
   }
 
@@ -67,6 +81,19 @@ export class EventSchemaRegistry {
 
   has(type: string): boolean {
     return this.entries.has(type);
+  }
+
+  /** Every major version available for a type, ascending (consumers may still need the older ones). */
+  majorsOf(type: string): number[] {
+    return [...(this.byMajor.get(type)?.keys() ?? [])].sort((a, b) => a - b);
+  }
+
+  /** Validates against a specific major (consumers migrating to v2). */
+  validarMajor(type: string, major: number, payload: unknown): EventValidation {
+    const entry = this.byMajor.get(type)?.get(major);
+    if (!entry) return { ok: false, major: null, errors: `no schema v${major} for ${type}` };
+    if (entry.validate(payload)) return { ok: true, major, errors: '' };
+    return { ok: false, major, errors: describe(entry.validate.errors ?? []) };
   }
 
   /** Major version of the schema in force for a type, or `null` when the type has no contract. */

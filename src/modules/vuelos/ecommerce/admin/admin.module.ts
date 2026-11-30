@@ -22,6 +22,7 @@ import { UsuariosService } from './usuarios.service';
 import { VuelosAdminService } from './vuelos-admin.service';
 import { DashboardService } from './dashboard.service';
 import { HealthController, ObservabilidadController } from './observabilidad.controller';
+import { MetricsController } from './metrics.controller';
 import { ObservabilidadService } from './observabilidad.service';
 import { TrazabilidadController } from './trazabilidad.controller';
 import { TrazabilidadService } from './trazabilidad.service';
@@ -30,7 +31,7 @@ import { WebhooksAdminService } from './webhooks-admin.service';
 
 @Module({
   imports: [VuelosCoreModule, OrdenesModule, IdentidadModule, TypeOrmModule.forFeature([Vuelo, SeatAssignment, Booking, AuditoriaCambio])],
-  controllers: [AdminController, TrazabilidadController, AeropuertosAdminController, BookingConciliacionController, ReservasAdminController, WebhooksAdminController, ObservabilidadController, DashboardController, UsuariosController, HealthController],
+  controllers: [AdminController, TrazabilidadController, AeropuertosAdminController, BookingConciliacionController, ReservasAdminController, WebhooksAdminController, ObservabilidadController, DashboardController, UsuariosController, HealthController, MetricsController],
   providers: [AdminService, TrazabilidadService, AeropuertosAdminService, BookingConciliacionService, ReservasAdminService, WebhooksAdminService, VuelosAdminService, UsuariosService, ObservabilidadService, DashboardService, RolesGuard],
   exports: [AdminService],
 })

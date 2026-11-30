@@ -1,0 +1,50 @@
+{
+  "mercado": "ec",
+  "moneda": "USD",
+  "sinDisponibilidad": false,
+  "trayectos": [
+    {
+      "sentido": "IDA",
+      "origen": "UIO",
+      "destino": "GYE",
+      "fecha": "2030-06-15",
+      "fechasAlternativas": [],
+      "itinerarios": [
+        {
+          "itinerarioId": "11111111-1111-4111-8111-111111111111",
+          "numeroVuelo": "RA100",
+          "operador": { "nombre": "RAM Alliance" },
+          "origen": { "iata": "UIO", "ciudad": "Quito", "nombre": "Mariscal Sucre" },
+          "destino": { "iata": "GYE", "ciudad": "Guayaquil", "nombre": "José Joaquín de Olmedo" },
+          "salida": "2030-06-15T14:30:00.000Z",
+          "llegada": "2030-06-15T15:25:00.000Z",
+          "duracionMinutos": 55,
+          "escalas": 0,
+          "cruceDeDia": false,
+          "precioDesde": { "moneda": "USD", "monto": "86.00" },
+          "familiaDesde": "BASIC",
+          "distintivos": ["RECOMENDADO"],
+          "ultimosAsientos": false,
+          "agotado": false
+        },
+        {
+          "itinerarioId": "22222222-2222-4222-8222-222222222222",
+          "numeroVuelo": "RA102",
+          "operador": { "nombre": "RAM Alliance" },
+          "origen": { "iata": "UIO", "ciudad": "Quito", "nombre": "Mariscal Sucre" },
+          "destino": { "iata": "GYE", "ciudad": "Guayaquil", "nombre": "José Joaquín de Olmedo" },
+          "salida": "2030-06-15T19:00:00.000Z",
+          "llegada": "2030-06-15T20:00:00.000Z",
+          "duracionMinutos": 60,
+          "escalas": 0,
+          "cruceDeDia": false,
+          "precioDesde": { "moneda": "USD", "monto": "94.00" },
+          "familiaDesde": "BASIC",
+          "distintivos": [],
+          "ultimosAsientos": true,
+          "agotado": false
+        }
+      ]
+    }
+  ]
+}

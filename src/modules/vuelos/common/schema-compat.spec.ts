@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { bumpFor, compareSchemas, JsonSchemaLike } from './schema-compat';
 
 const base: JsonSchemaLike = {
@@ -57,5 +59,26 @@ describe('compareSchemas (backward compatibility of an event contract)', () => {
 
   it('no change is a PATCH', () => {
     expect(bumpFor(compareSchemas(base, base))).toBe('PATCH');
+  });
+});
+
+describe('real contract pair hold.expired v1 → v2', () => {
+  const dir = join(__dirname, '..', '..', '..', '..', 'contracts', 'eventos');
+  const load = (file: string): JsonSchemaLike => JSON.parse(readFileSync(join(dir, file), 'utf8')) as JsonSchemaLike;
+  const v1 = load('hold.expired.v1.schema.json');
+  const v2 = load('hold.expired.v2.schema.json');
+
+  it('v2 requires new fields, so it is breaking → MAJOR (it had to be a new file, not an edit of v1)', () => {
+    const report = compareSchemas(v1, v2);
+    expect(report.compatible).toBe(false);
+    expect(report.breaking.join()).toContain("'seatsReleased' is now required");
+    expect(bumpFor(report)).toBe('MAJOR');
+  });
+
+  it('a new optional field on v1 would only be MINOR', () => {
+    const next = { ...v1, properties: { ...(v1.properties as Record<string, JsonSchemaLike>), reason: { type: 'string' } } };
+    const report = compareSchemas(v1, next);
+    expect(report.compatible).toBe(true);
+    expect(bumpFor(report)).toBe('MINOR');
   });
 });

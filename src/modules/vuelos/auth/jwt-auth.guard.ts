@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable, createParamDecorator } from '@nestjs/common';
 import type { Request } from 'express';
+import { registrarAccesoDenegado } from '../common/acceso-denegado';
 import { ProblemDetailsException } from '../common/problem-details.exception';
 import { AuthClaims, TokenService } from './token.service';
 
@@ -19,6 +20,7 @@ export class JwtAuthGuard implements CanActivate {
     const header = request.headers.authorization;
 
     if (!header || !header.startsWith('Bearer ') || header.length <= 'Bearer '.length) {
+      registrarAccesoDenegado(request, 401, header ? 'esquema_invalido' : 'token_ausente');
       throw new ProblemDetailsException(
         HttpStatus.UNAUTHORIZED,
         'UNAUTHORIZED',
@@ -27,7 +29,12 @@ export class JwtAuthGuard implements CanActivate {
       );
     }
 
-    request.auth = this.tokens.verify(header.slice('Bearer '.length));
+    try {
+      request.auth = this.tokens.verify(header.slice('Bearer '.length));
+    } catch (error) {
+      registrarAccesoDenegado(request, 401, 'token_invalido');
+      throw error;
+    }
     return true;
   }
 }

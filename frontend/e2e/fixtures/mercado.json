@@ -1,0 +1,25 @@
+{
+  "codigo": "ec",
+  "pais": "EC",
+  "nombre": "Ecuador",
+  "idiomas": ["es"],
+  "idiomaPorDefecto": "es",
+  "moneda": "USD",
+  "decimalesMoneda": 2,
+  "productosBuscador": ["VUELO"],
+  "mediosPago": [{ "tipo": "TARJETA", "marcas": ["VISA", "MASTERCARD", "AMEX", "DINERS"], "cuotasPermitidas": ["1"], "productos": ["PASAJE"] }],
+  "reglasRegulatorias": {},
+  "textosLegales": {
+    "razonSocial": "RAM Alliance S.A.",
+    "terminos": { "version": "2026-01", "url": "/terminos" },
+    "privacidad": { "version": "2026-01", "url": "/privacidad" },
+    "condicionesTransporte": { "version": "2026-01", "url": "/condiciones-transporte" }
+  },
+  "identificacionesFiscales": [
+    { "tipo": "CEDULA", "etiqueta": "Cédula de identidad", "patron": "^[0-9]{10}$" },
+    { "tipo": "RUC", "etiqueta": "RUC (13 dígitos)", "patron": "^[0-9]{13}$" },
+    { "tipo": "PASAPORTE", "etiqueta": "Pasaporte", "patron": "" }
+  ],
+  "activo": true,
+  "version": 1
+}

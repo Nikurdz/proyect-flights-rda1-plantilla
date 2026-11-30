@@ -4,8 +4,8 @@ import { SlidingWindowLimiter } from './rate-limiter';
 
 const DEFAULT_MAX_HITS = 300;
 const DEFAULT_WINDOW_SECONDS = 60;
-// Health checks come from the platform itself and must never be throttled.
-const EXEMPT_PATHS = new Set(['/api/v1/health', '/api/v2/vuelos/health']);
+// Health checks and the metrics scrape come from the platform itself and must never be throttled.
+const EXEMPT_PATHS = new Set(['/api/v1/health', '/api/v2/vuelos/health', '/api/v1/metrics']);
 
 function positiveInt(raw: string | undefined, fallback: number): number {
   const value = Number(raw);

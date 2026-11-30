@@ -1,6 +1,6 @@
 # src/modules/vuelos — el dominio de Vuelos (núcleo GDS + e-commerce + API v2)
 
-Este módulo centraliza Búsqueda, Ofertas, Retención (Hold), Reservas, Emisión de Tickets, Postventa, Check-in, Estado de Vuelos y la venta e-commerce. Estado vigente: API en **Azure Container Apps**, base **Aiven**, frontend en **Netlify**; la API v2 (`/api/v2/vuelos`) se integra con Booking; pago, antifraude y correo siguen **simulados** tras puertos.
+Este módulo centraliza Búsqueda, Ofertas, Retención (Hold), Reservas, Emisión de Tickets, Postventa, Check-in, Estado de Vuelos y la venta e-commerce. Estado vigente: API en **Azure Container Apps**, base **Azure Database for PostgreSQL** (brazilsouth), frontend en **Netlify**; la API v2 (`/api/v2/vuelos`) se integra con Booking; pago, antifraude y correo siguen **simulados** tras puertos.
 
 ## Mapa de carpetas
 

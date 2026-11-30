@@ -9,7 +9,7 @@ flowchart LR
   U[Navegador] --> N[Frontend React<br/>Netlify]
   N -->|/api/v1 y /graphql| A
   B[Booking socio] -->|/api/v2| A
-  A[API NestJS<br/>Azure Container Apps] --> D[(Postgres<br/>Aiven)]
+  A[API NestJS<br/>Azure Container Apps] --> D[(Postgres<br/>Azure PostgreSQL<br/>brazilsouth)]
   A -->|webhooks CloudEvents + stock| B
   A -.->|solo demo local| R{{RabbitMQ}}
   R -.-> S[Satélites: auditoría,<br/>notificaciones, webhooks]
@@ -40,9 +40,9 @@ Línea continua = producción. Línea punteada = solo local / demo de microservi
 |---|---|
 | API | **Azure Container Apps**, `westus`, 1 réplica máx., `minReplicas 0` (duerme sin tráfico) |
 | Imagen | GHCR, construida por `container.yml`, etiquetada con el sha; se despliega con `deploy/azure/desplegar.sh` |
-| Base de datos | Aiven (Postgres con TLS, CA privada: `DB_SSL_CA`) |
+| Base de datos | **Azure Database for PostgreSQL Flexible Server** `vuelos-pg-a02cde`, `brazilsouth`, B1ms, PG 16 (TLS con certificado público, sin `DB_SSL_CA`); ver [deploy/azure](deploy/azure/README.md) |
 | Frontend | Netlify |
-| Railway / Neon | **Ya no se usan** |
+| Railway / Neon / Aiven | **Ya no se usan** (Aiven: terminó la prueba) |
 | Kong, RabbitMQ, satélites | Solo local / demo |
 
 ## Puesta en marcha local
@@ -104,6 +104,8 @@ Detalle en [contracts/README.md](contracts/README.md).
 | S9 · pruebas | [vuelos/testing](src/modules/vuelos/testing/README.md), [.github/workflows](.github/workflows/README.md) |
 | S10 · observabilidad | [ecommerce/observabilidad](src/modules/vuelos/ecommerce/observabilidad/README.md), [vuelos/common](src/modules/vuelos/common/README.md) |
 | S11 · seguridad | [vuelos/auth](src/modules/vuelos/auth/README.md), [vuelos/v2](src/modules/vuelos/v2/README.md), [vuelos/common](src/modules/vuelos/common/README.md) |
+
+**Cumplimiento S6-S11** → [CUMPLIMIENTO-SEMANAS-6-11.md](src/modules/vuelos/docs/RDA2-docs/CUMPLIMIENTO-SEMANAS-6-11.md) (evidencia por requisito, OWASP, matriz RBAC).
 
 **(b) Auditorías C01-C14** → todas en [auditorias/README.md](src/modules/vuelos/docs/RDA2-docs/auditorias/README.md).
 

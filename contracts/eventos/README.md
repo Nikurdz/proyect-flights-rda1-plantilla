@@ -38,3 +38,10 @@ Un JSON Schema por tipo de evento: `<tipo>.v<mayor>.schema.json`. Describe el **
 - En ejecución, `DomainEventBus.publish` valida cada payload (`EVENT_SCHEMA_MODE`: `strict` lanza error, por defecto fuera de producción; `warn` solo registra, por defecto en producción; `off` no valida). `despachar` rechaza un mensaje inválido recibido del broker: cuenta como fallo, se reintenta 3 veces y termina en `q.dead_letter`.
 - Un test (`event-schemas.spec.ts`) falla si el código publica un tipo sin esquema o si hay un esquema que nadie publica.
 - Un evento nuevo: crear su `.v1.schema.json`, agregarlo al AsyncAPI y publicarlo.
+
+## Ejemplo real de cambio MAJOR: `hold.expired` v1 → v2
+`hold.expired.v2.schema.json` convierte en **obligatorios** `seatsReleased` (opcional en v1) y el campo nuevo `expiredAt` (`date-time`). Es MAJOR porque un productor que cumplía v1 (sin esos campos) deja de cumplir v2, y un consumidor que lea v2 no puede asumir v1. Por eso `v1` queda intacto y el cambio va en un archivo nuevo (`npm run contract:events:check` lo ve como `new`, no como rotura).
+
+- El código **sigue publicando v1**: `PUBLISHED_MAJOR` en `common/event-schemas.ts` fija la versión que se emite y se valida cuando existe un `.v2` en disco. Migrar = emitir los campos nuevos y quitar la entrada de `PUBLISHED_MAJOR` (o ponerla en 2).
+- `EventSchemaRegistry.majorsOf(tipo)` lista las versiones cargadas y `validarMajor(tipo, 2, payload)` permite a un consumidor probar su payload contra v2 antes de la migración.
+- Casos en `common/schema-compat.spec.ts` (par real v1→v2 = MAJOR; campo opcional nuevo = MINOR).

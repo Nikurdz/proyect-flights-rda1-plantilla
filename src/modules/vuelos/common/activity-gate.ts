@@ -5,7 +5,7 @@
  * `APP_IDLE_MS`, default 10 minutes) they skip the tick and the database can sleep; the first visit wakes them up again
  * and whatever was pending is caught up on their next tick (within a minute).
  *
- * Health probes do not count as use (see `CorrelationInterceptor`), otherwise a monitor would keep everything awake.
+ * Health probes and metric scrapes do not count as use (see `CorrelationInterceptor`), otherwise a monitor would keep everything awake.
  */
 const IDLE_MS = Math.max(60_000, Number(process.env.APP_IDLE_MS) || 10 * 60_000);
 
@@ -29,4 +29,4 @@ export const activityGate = {
 };
 
 /** A route that only checks the process is up (never the database) must not count as use. */
-export const isProbePath = (path: string): boolean => /\/health(\/|$)/.test(path);
+export const isProbePath = (path: string): boolean => /\/(health|metrics)(\/|$)/.test(path);

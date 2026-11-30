@@ -2,7 +2,8 @@ import { CanActivate, ExecutionContext, HttpStatus, Injectable, SetMetadata } fr
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { AuthenticatedRequest } from '../../auth/jwt-auth.guard';
-import { TokenService } from '../../auth/token.service';
+import { AuthClaims, TokenService } from '../../auth/token.service';
+import { registrarAccesoDenegado } from '../../common/acceso-denegado';
 import { ProblemDetailsException } from '../../common/problem-details.exception';
 import { hasScope, PARTNER_SCOPES, PartnerScope, USER_SCOPES } from './scopes';
 
@@ -37,9 +38,16 @@ export class PartnerAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest & Request>();
     const header = request.headers.authorization;
     if (!header || !header.startsWith('Bearer ') || header.length <= 'Bearer '.length) {
+      registrarAccesoDenegado(request, 401, header ? 'esquema_invalido' : 'token_ausente');
       throw new ProblemDetailsException(HttpStatus.UNAUTHORIZED, 'UNAUTHORIZED', 'Token requerido', 'Envíe un token Bearer válido en el encabezado Authorization.');
     }
-    const claims = this.tokens.verify(header.slice('Bearer '.length));
+    let claims: AuthClaims;
+    try {
+      claims = this.tokens.verify(header.slice('Bearer '.length));
+    } catch (error) {
+      registrarAccesoDenegado(request, 401, 'token_invalido');
+      throw error;
+    }
 
     let granted: readonly string[];
     if (claims.kind === 'service') {
@@ -54,13 +62,14 @@ export class PartnerAuthGuard implements CanActivate {
         ]);
       }
       claims.ownerId = typeof userId === 'string' && userId !== '' ? `${partner}:user:${userId}` : partner;
-      const roles = request.headers['x-user-roles'];
-      if (typeof roles === 'string') claims.roles = roles.split(',').map((r) => r.trim()).filter(Boolean);
+      // A service token carries no roles: X-User-Roles is ignored (it is a header the caller controls, not a verified claim).
+      claims.roles = [];
     } else {
       granted = claims.scopes ?? (claims.roles.includes('ADMIN') ? [...PARTNER_SCOPES] : USER_SCOPES);
     }
 
     if (!required.some((scope) => hasScope(granted, scope))) {
+      registrarAccesoDenegado(request, 403, 'scope_insuficiente', claims);
       throw new ProblemDetailsException(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Scope insuficiente', `La operación requiere el scope ${required.join(' o ')}.`);
     }
     request.auth = claims;

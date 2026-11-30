@@ -3,6 +3,10 @@ syntax = "proto3";
 
 package inventory;
 
+// Evolution policy: a field number, once published, is NEVER reused or renumbered (the wire format identifies fields
+// by number). To drop a field, remove it and reserve its number and name; to add one, take the next free number.
+// Messages keep a range reserved for future compatible additions made by partner teams.
+
 service InventoryStockService {
   rpc PushStockUpdate (StockUpdateMessage) returns (StockUpdateAck);
   rpc StreamInventoryChanges (stream StockChangeEvent) returns (StreamSummary);
@@ -15,6 +19,7 @@ message StockUpdateMessage {
   string time_slot = 4;       // departure time HH:mm
   int32 available_units = 5;  // free seats (AVAILABLE) in that cabin
   int64 timestamp = 6;        // epoch ms
+  reserved 50 to 59;          // held for future fields
 }
 
 message StockUpdateAck {
