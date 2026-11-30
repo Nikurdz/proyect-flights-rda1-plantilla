@@ -374,11 +374,12 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.ram;
     final links = <(String, String)>[
-      ('Transparencia', '/transparencia'),
+      ('Transparencia de precios', '/transparencia'),
       ('Condiciones de transporte', '/condiciones-transporte'),
-      ('Términos', '/terminos'),
-      ('Privacidad', '/privacidad'),
+      ('Términos de uso', '/terminos'),
+      ('Política de privacidad', '/privacidad'),
       ('Ayuda', '/ayuda'),
+      ('Contacto', '/ayuda#contacto'),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -405,7 +406,8 @@ class _Footer extends StatelessWidget {
                   ),
                 ),
               Text(
-                '© RAM Alliance. Pagos simulados con fines académicos.',
+                'Vuelos directos desde y hacia Ecuador. Precios en dólares '
+                'estadounidenses (USD). Pagos simulados con fines académicos.',
                 style: ramStyle(13, 18, t.muted),
               ),
             ],

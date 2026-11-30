@@ -22,6 +22,9 @@ Future<void> main() async {
 
   runApp(
     ProviderScope(
+      // Un fallo de la API se muestra enseguida con «Reintentar» (como
+      // `retry: false` de React Query), no tras diez reintentos automáticos.
+      retry: (_, _) => null,
       overrides: [
         tokenStoreProvider.overrideWithValue(tokenStore),
         initialTokenProvider.overrideWithValue(token),

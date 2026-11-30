@@ -2,7 +2,20 @@
 
 Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F1 (viajero: búsqueda → compra).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI, login) están hechas `/` (buscador), `/resultados`, `/checkout/:offerId` (pasajeros, asientos, facturación, condiciones y pago simulado), `/confirmacion/:orderNumber` (pase de abordar, QR por pasajero e impresión en PDF), `/recuperar-orden` y `/verificar/:codigo`. Las demás pantallas muestran «En migración». React sigue en producción hasta alcanzar la paridad.
+**Estado: F3 (cuenta, experiencias y contenido).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
+
+- **F2 cuenta:** `/login` (con `?next=`, redirige a `/admin` o `/mis-ordenes` según el rol), `/registro` (reglas de `registration-schema.ts` portadas; tras crear la cuenta inicia sesión y agrega a ella el viaje que se compró como invitado), `/verificar-correo`, `/mis-ordenes` (historial con cursor y «Cargar más viajes», agregar un viaje de invitado), `/mi-cuenta` (perfil y preferencia de ofertas). La cabecera cambia por tipo de sesión (invitado, cliente, administrador), en ancho y en el menú compacto.
+- **F3 experiencias y contenido:** `/experiencias` (búsqueda con espera de 350 ms, paginación de 12), `/experiencias/:id` (reserva con `Idempotency-Key` y pago simulado), `/mis-experiencias` (con cancelación; sin sesión no redirige: la página invita a iniciar sesión, como React), `/transparencia`, `/condiciones-transporte`, `/terminos`, `/privacidad`, `/ayuda` (anclas `#cuenta`, `#familias`…) y el 404 con el diseño de React.
+
+Las pantallas de administración siguen mostrando «En migración» (F4-F5). React sigue en producción hasta alcanzar la paridad.
+
+**Diferencias con React (decididas):**
+
+- «Imprimir» de las páginas legales genera un PDF con el mismo contenido (`legal_pdf.dart`, paquete `printing`), porque en Flutter web la página es un lienzo que `window.print()` no imprime bien.
+- El contenido legal está como datos (`features/legal/legal_content.dart`) y no como JSX; los enlaces internos se resuelven con `go_router`. El correo de contacto de Ayuda es texto, no `mailto:`.
+- Las fechas de las reservas de experiencias se comparan con el día de Ecuador (React usa el calendario del navegador).
+- Los errores de la API se muestran enseguida con «Reintentar»: `ProviderScope(retry: null)` equivale a `retry: false` de React Query (Riverpod 3 reintenta por defecto).
+- La hora de una experiencia se escribe como HH:MM (campo de texto con filtro) en vez de `<input type="time">`.
 
 ## Requisitos
 
@@ -120,4 +133,4 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## Pendiente (siguientes fases)
 
-F2 cuenta · F3 experiencias y contenido legal · F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
+F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.

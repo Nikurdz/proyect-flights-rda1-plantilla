@@ -34,6 +34,12 @@ void main() {
     });
   });
 
+  test('/mis-experiencias no redirige: la propia página pide sesión', () {
+    for (final s in [null, guest, customer]) {
+      expect(redirect(s, '/mis-experiencias'), isNull);
+    }
+  });
+
   group('administración', () {
     test('sin cuenta de cliente va al login', () {
       expect(redirect(null, '/admin/ordenes'), startsWith('/login?next='));

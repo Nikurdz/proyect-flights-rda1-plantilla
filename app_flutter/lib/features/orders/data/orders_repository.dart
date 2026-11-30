@@ -30,13 +30,17 @@ class OrdersRepository {
   );
 
   /// Agrega a la cuenta un viaje comprado como invitado.
-  Future<void> vincular({
+  Future<OrdenView> vincular({
     required String apellido,
     String? numero,
     String? pnr,
-  }) => _api.post(
-    'clientes/me/ordenes',
-    body: {'numero': ?numero, 'pnr': ?pnr, 'apellido': apellido},
+  }) async => OrdenView.fromJson(
+    asJsonMap(
+      await _api.post(
+        'clientes/me/ordenes',
+        body: {'numero': ?numero, 'pnr': ?pnr, 'apellido': apellido},
+      ),
+    ),
   );
 
   /// Verificación pública del QR de un billete.

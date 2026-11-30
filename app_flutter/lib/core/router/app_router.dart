@@ -6,9 +6,18 @@ import 'package:ram_alliance_app/core/auth/session_controller.dart';
 import 'package:ram_alliance_app/core/router/guards.dart';
 import 'package:ram_alliance_app/core/widgets/public_shell.dart';
 import 'package:ram_alliance_app/features/account/login_page.dart';
+import 'package:ram_alliance_app/features/account/presentation/order_history_page.dart';
+import 'package:ram_alliance_app/features/account/presentation/profile_page.dart';
+import 'package:ram_alliance_app/features/account/presentation/register_page.dart';
+import 'package:ram_alliance_app/features/account/presentation/verify_email_page.dart';
 import 'package:ram_alliance_app/features/admin/admin_shell.dart';
 import 'package:ram_alliance_app/features/checkout/presentation/checkout_page.dart';
+import 'package:ram_alliance_app/features/experiences/presentation/experience_detail_page.dart';
+import 'package:ram_alliance_app/features/experiences/presentation/experiences_page.dart';
+import 'package:ram_alliance_app/features/experiences/presentation/my_experiences_page.dart';
 import 'package:ram_alliance_app/features/home/home_page.dart';
+import 'package:ram_alliance_app/features/legal/legal_content.dart';
+import 'package:ram_alliance_app/features/legal/legal_page.dart';
 import 'package:ram_alliance_app/features/orders/presentation/confirmation_page.dart';
 import 'package:ram_alliance_app/features/orders/presentation/retrieve_order_page.dart';
 import 'package:ram_alliance_app/features/orders/presentation/verify_ticket_page.dart';
@@ -77,28 +86,43 @@ GoRouter buildRouter({
             '/recuperar-orden',
             (context, state) => const RetrieveOrderPage(),
           ),
-          _todo('/experiencias', 'ExperiencesPage'),
-          _todo('/experiencias/:id', 'ExperienceDetailPage'),
-          _todo('/mis-experiencias', 'MyExperiencesPage'),
+          _page('/experiencias', (context, state) => const ExperiencesPage()),
+          _page(
+            '/experiencias/:id',
+            (context, state) =>
+                ExperienceDetailPage(id: state.pathParameters['id']!),
+          ),
+          _page(
+            '/mis-experiencias',
+            (context, state) => const MyExperiencesPage(),
+          ),
           _page(
             '/login',
             (context, state) =>
                 LoginPage(next: state.uri.queryParameters['next']),
           ),
-          _todo('/registro', 'RegisterPage'),
-          _todo('/verificar-correo', 'VerifyEmailPage'),
-          _todo('/mis-ordenes', 'OrderHistoryPage'),
-          _todo('/mi-cuenta', 'ProfilePage'),
+          _page(
+            '/registro',
+            (context, state) => RegisterPage(query: state.uri.queryParameters),
+          ),
+          _page(
+            '/verificar-correo',
+            (context, state) =>
+                VerifyEmailPage(token: state.uri.queryParameters['token']),
+          ),
+          _page('/mis-ordenes', (context, state) => const OrderHistoryPage()),
+          _page('/mi-cuenta', (context, state) => const ProfilePage()),
           _page(
             '/verificar/:codigo',
             (context, state) =>
                 VerifyTicketPage(codigo: state.pathParameters['codigo']!),
           ),
-          _todo('/transparencia', 'TransparencyPage'),
-          _todo('/condiciones-transporte', 'TransportConditionsPage'),
-          _todo('/terminos', 'TermsPage'),
-          _todo('/privacidad', 'PrivacyPage'),
-          _todo('/ayuda', 'HelpPage'),
+          for (final doc in legalDocuments)
+            _page(
+              doc.path,
+              (context, state) =>
+                  LegalPage(document: doc, anchor: state.uri.fragment),
+            ),
         ],
       ),
       ShellRoute(

@@ -1,16 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:ram_alliance_app/core/api/problem_details.dart';
+import 'package:ram_alliance_app/core/auth/session.dart';
 import 'package:ram_alliance_app/core/auth/session_controller.dart';
-import 'package:ram_alliance_app/core/router/guards.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
-import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
+import 'package:ram_alliance_app/core/widgets/problem_alert.dart';
 import 'package:ram_alliance_app/core/widgets/ram_button.dart';
-import 'package:ram_alliance_app/core/widgets/ram_card.dart';
 import 'package:ram_alliance_app/core/widgets/ram_text_field.dart';
+import 'package:ram_alliance_app/features/account/domain/registration_rules.dart';
+import 'package:ram_alliance_app/features/account/presentation/auth_shell.dart';
+import 'package:ram_alliance_app/features/orders/application/orders_providers.dart';
 
-/// Inicio de sesión (versión mínima de F0: correo y contraseña).
+final _emailShape = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+/// Inicio de sesión (`LoginPage.tsx`). Con `?next=` vuelve a esa ruta; sin él,
+/// un administrador va al panel y un cliente a «Mis viajes».
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({this.next, super.key});
 
@@ -26,7 +31,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   var _loading = false;
-  ProblemDetails? _problem;
+  var _showPassword = false;
+  var _left = false;
+  Object? _error;
+
+  String? get _next => safeInternalPath(widget.next);
+
+  @override
+  void initState() {
+    super.initState();
+    // Quien ya inició sesión no tiene nada que hacer aquí.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _leaveIfCustomer(ref.read(sessionProvider).session);
+    });
+  }
 
   @override
   void dispose() {
@@ -35,19 +53,27 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
+  void _leaveIfCustomer(Session? session) {
+    if (_left || !mounted || session == null || !session.isCustomer) return;
+    _left = true;
+    context.go(_next ?? (session.isAdmin ? '/admin' : '/mis-ordenes'));
+  }
+
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _loading = true;
-      _problem = null;
+      _error = null;
     });
     try {
       await ref
           .read(sessionProvider.notifier)
           .login(_email.text.trim(), _password.text);
-      if (mounted) context.go(safeNext(widget.next));
-    } on ProblemDetails catch (e) {
-      if (mounted) setState(() => _problem = e);
+      // Una sesión nueva olvida la última orden vista (como en React).
+      ref.read(lastOrderProvider.notifier).save(null);
+      _leaveIfCustomer(ref.read(sessionProvider).session);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -56,92 +82,154 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final t = context.ram;
-    final text = Theme.of(context).textTheme;
-    return ContentWidth(
-      maxWidth: 480,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: RamCard(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text('Iniciar sesión', style: text.headlineMedium),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Entra para ver tus viajes y tu cuenta.',
-                    style: text.bodySmall,
-                  ),
-                  const SizedBox(height: 24),
-                  RamTextField(
-                    label: 'Correo electrónico',
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    validator: (value) {
-                      final v = value?.trim() ?? '';
-                      if (v.isEmpty) return 'Ingresa el correo.';
-                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v)) {
-                        return 'Ingresa un correo válido.';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  RamTextField(
-                    label: 'Contraseña',
-                    controller: _password,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _submit(),
-                    validator: (value) => (value == null || value.isEmpty)
-                        ? 'Ingresa la contraseña.'
-                        : null,
-                  ),
-                  if (_problem != null) ...[
-                    const SizedBox(height: 16),
-                    Semantics(
-                      liveRegion: true,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: t.dangerSoft,
-                          borderRadius: BorderRadius.circular(RamRadius.lg),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Text(
-                            _problem!.message,
-                            style: text.bodySmall?.copyWith(color: t.danger),
-                          ),
+    final next = _next;
+    return AuthShell(
+      title: 'Iniciar sesión',
+      subtitle: 'Entra para ver tus viajes y comprar con tus datos guardados.',
+      child: Form(
+        key: _formKey,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_error != null) ...[
+                ProblemAlert(
+                  error: _error!,
+                  title: 'No pudimos iniciar tu sesión',
+                ),
+                const SizedBox(height: 24),
+              ],
+              RamTextField(
+                label: 'Correo electrónico',
+                fieldKey: const ValueKey('login-email'),
+                controller: _email,
+                hint: 'nombre@ejemplo.com',
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                prefixIcon: const Icon(LucideIcons.mail, size: 16),
+                validator: (value) {
+                  final v = value?.trim() ?? '';
+                  if (v.isEmpty) return 'Escribe tu correo electrónico.';
+                  if (!_emailShape.hasMatch(v)) {
+                    return 'Revisa tu correo: debe parecerse a '
+                        'nombre@ejemplo.com.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              RamTextField(
+                label: 'Contraseña',
+                fieldKey: const ValueKey('login-password'),
+                controller: _password,
+                obscureText: !_showPassword,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                prefixIcon: const Icon(LucideIcons.lock, size: 16),
+                onSubmitted: (_) => _submit(),
+                validator: (value) => (value == null || value.isEmpty)
+                    ? 'Escribe tu contraseña.'
+                    : null,
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ShowPasswordToggle(
+                  shown: _showPassword,
+                  label: 'contraseña',
+                  onTap: () => setState(() => _showPassword = !_showPassword),
+                ),
+              ),
+              const SizedBox(height: 8),
+              RamButton(
+                label: 'Iniciar sesión',
+                loading: _loading,
+                expand: true,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: 24),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: t.line)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 8,
+                    children: [
+                      LinkLine(
+                        lead: '¿Aún no tienes cuenta?',
+                        linkLabel: 'Crear cuenta',
+                        onTap: () => context.go(
+                          next == null
+                              ? '/registro'
+                              : '/registro?next=${Uri.encodeComponent(next)}',
                         ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  RamButton(
-                    label: 'Iniciar sesión',
-                    loading: _loading,
-                    expand: true,
-                    onPressed: _submit,
+                      LinkLine(
+                        lead: '¿Compraste como invitado?',
+                        linkLabel: 'Consulta tu viaje con tu código de reserva',
+                        onTap: () => context.go('/recuperar-orden'),
+                      ),
+                      LinkLine(
+                        lead: '¿Necesitas ayuda?',
+                        linkLabel: 'Mira las preguntas sobre tu cuenta',
+                        onTap: () => context.go('/ayuda#cuenta'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  RamButton(
-                    label: 'Crear una cuenta',
-                    variant: RamButtonVariant.ghost,
-                    expand: true,
-                    onPressed: () => context.go('/registro'),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Mostrar contraseña» / «Ocultar contraseña» (objetivo táctil de 44); lo
+/// comparten el inicio de sesión y el registro.
+class ShowPasswordToggle extends StatelessWidget {
+  const ShowPasswordToggle({
+    required this.shown,
+    required this.label,
+    required this.onTap,
+    super.key,
+  });
+
+  final bool shown;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ram;
+    return Semantics(
+      button: true,
+      toggled: shown,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(RamRadius.lg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                shown ? LucideIcons.eyeOff : LucideIcons.eye,
+                size: 16,
+                color: t.muted,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${shown ? 'Ocultar' : 'Mostrar'} $label',
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: t.muted),
+              ),
+            ],
           ),
         ),
       ),
