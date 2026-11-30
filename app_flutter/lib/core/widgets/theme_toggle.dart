@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/theme/theme_mode_controller.dart';
+import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 
 /// Selector de tema claro / oscuro / sistema (se recuerda entre sesiones).
 class ThemeToggle extends ConsumerWidget {
@@ -43,7 +44,7 @@ class ThemeToggle extends ConsumerWidget {
           ),
       ],
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: EdgeInsets.all((context.minTouch - 20) / 2),
         child: Icon(_icon(mode), size: 20, semanticLabel: 'Cambiar tema'),
       ),
     );

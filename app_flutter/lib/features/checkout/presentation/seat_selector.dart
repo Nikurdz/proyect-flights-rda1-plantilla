@@ -277,16 +277,10 @@ class _LegSeatsState extends ConsumerState<_LegSeats> {
           ),
           data: (map) => Column(
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 448),
-                child: SingleChildScrollView(
-                  child: SeatMap(
-                    filas: map.filas,
-                    picks: picks,
-                    onSelect: _select,
-                  ),
-                ),
-              ),
+              // Sin desplazamiento propio: un mapa con su scroll atrapaba la
+              // rueda del ratón y el dedo sobre él. Crece a su alto natural y
+              // el scroll es siempre el de la página.
+              SeatMap(filas: map.filas, picks: picks, onSelect: _select),
               const SizedBox(height: 16),
               const SeatLegend(),
             ],

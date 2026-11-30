@@ -201,14 +201,117 @@ class PlacedEdge {
 
 String _pairKey(DrawEdge e) => ([e.desde, e.hasta]..sort()).join('|');
 
+/// Margen libre alrededor de un nodo que una flecha no debe pisar.
+const _clearance = 8.0;
+
+/// Cuánto sale hacia fuera el primer carril lateral y cuánto se separa cada
+/// carril siguiente de la misma columna.
+const _laneFirst = 30.0;
+const _laneStep = 18.0;
+
+bool _touches(Point p, PlacedNode n) =>
+    (p.x - n.x).abs() < nodeW / 2 + _clearance &&
+    (p.y - n.y).abs() < nodeH / 2 + _clearance;
+
+/// Cuántos puntos de [geometry] caen sobre un nodo que no sea [a] ni [b].
+int _collisions(EdgeGeometry geometry, Layout layout, String a, String b) {
+  var hits = 0;
+  final others = [
+    for (final n in layout.nodes)
+      if (n.id != a && n.id != b) n,
+  ];
+  for (final p in geometry.sample(48)) {
+    if (others.any((n) => _touches(p, n))) hits++;
+  }
+  return hits;
+}
+
+/// Una flecha cúbica con el tramo central ([midY]) a esa altura y el rótulo en
+/// su punto medio.
+EdgeGeometry _viaGap(PlacedNode a, PlacedNode b, double midY) {
+  final s = b.x >= a.x ? 1.0 : -1.0;
+  final start = Point(a.x + s * nodeW / 2, a.y);
+  final end = Point(b.x - s * nodeW / 2, b.y);
+  final dx = end.x - start.x;
+  // y(0,5) de una cúbica con c1.y = c2.y = c es (a.y + 6c + b.y) / 8.
+  final c = (8 * midY - start.y - end.y) / 6;
+  final c1 = Point(start.x + dx * 0.35, c);
+  final c2 = Point(end.x - dx * 0.35, c);
+  return EdgeGeometry(
+    start: start,
+    c1: c1,
+    c2: c2,
+    end: end,
+    label: Point(
+      (start.x + 3 * c1.x + 3 * c2.x + end.x) / 8,
+      (start.y + 3 * c1.y + 3 * c2.y + end.y) / 8,
+    ),
+  );
+}
+
+/// Una flecha entre dos nodos de la misma columna con otros en medio: sale por
+/// un lado, rodea la columna por el carril [lane] y vuelve. La columna de la
+/// derecha usa su lado izquierdo para no salirse del lienzo.
+EdgeGeometry _viaLane(PlacedNode a, PlacedNode b, int lane) {
+  final s = a.x > graphW - 200 ? -1.0 : 1.0;
+  final bulge = _laneFirst + lane * _laneStep;
+  final x = a.x + s * nodeW / 2;
+  final control = x + s * bulge / 0.75;
+  return EdgeGeometry(
+    start: Point(x, a.y),
+    c1: Point(control, a.y),
+    c2: Point(control, b.y),
+    end: Point(x, b.y),
+    label: Point(x + s * bulge, (a.y + b.y) / 2),
+  );
+}
+
+/// Si el trazo directo atraviesa otros nodos (p. ej. API Vuelos → Webhooks con
+/// Pagos en medio), busca otro que no los toque: un carril lateral en la misma
+/// columna, o un paso por la franja libre entre dos filas si cruza columnas.
+EdgeGeometry _avoiding(
+  Layout layout,
+  PlacedNode a,
+  PlacedNode b,
+  EdgeGeometry direct,
+  Map<double, int> lanes,
+) {
+  if (_collisions(direct, layout, a.id, b.id) == 0) return direct;
+  if ((a.x - b.x).abs() < 1) {
+    final lane = lanes[a.x] ?? 0;
+    lanes[a.x] = lane + 1;
+    return _viaLane(a, b, lane);
+  }
+  final mid = (a.y + b.y) / 2;
+  final rows = {for (final n in layout.nodes) n.y}.toList()..sort();
+  final gaps = <double>[
+    rows.first - _rowGap / 2,
+    for (var i = 0; i + 1 < rows.length; i++) (rows[i] + rows[i + 1]) / 2,
+    rows.last + _rowGap / 2,
+  ]..sort((p, q) => (p - mid).abs().compareTo((q - mid).abs()));
+  var best = direct;
+  var bestHits = _collisions(direct, layout, a.id, b.id);
+  for (final gap in gaps) {
+    final g = _viaGap(a, b, gap);
+    final hits = _collisions(g, layout, a.id, b.id);
+    if (hits < bestHits) {
+      best = g;
+      bestHits = hits;
+      if (hits == 0) break;
+    }
+  }
+  return best;
+}
+
 /// El trazo de cada flecha: las que unen el mismo par de nodos se abren en
-/// abanico (las opuestas a lados opuestos) y los lazos de un nodo consigo
-/// mismo crecen hacia fuera. Una flecha a un nodo que no está en [layout] se
-/// descarta.
+/// abanico (las opuestas a lados opuestos), los lazos de un nodo consigo mismo
+/// crecen hacia fuera y las que atravesarían otros nodos los rodean por un
+/// carril lateral. Una flecha a un nodo que no está en [layout] se descarta.
 List<PlacedEdge> placeEdges(Layout layout, List<DrawEdge> edges) {
   final pos = {for (final n in layout.nodes) n.id: n};
   final pairs = <String, List<DrawEdge>>{};
   final loops = <String, int>{};
+  final lanes = <double, int>{};
   for (final e in edges) {
     if (e.desde == e.hasta) continue;
     pairs.putIfAbsent(_pairKey(e), () => []).add(e);
@@ -225,18 +328,14 @@ List<PlacedEdge> placeEdges(Layout layout, List<DrawEdge> edges) {
       continue;
     }
     final group = pairs[_pairKey(e)]!;
-    placed.add(
-      PlacedEdge(
-        e,
-        edgeGeometry(
-          a,
-          b,
-          group.indexOf(e),
-          group.length,
-          forward: e.desde.compareTo(e.hasta) < 0,
-        ),
-      ),
+    final direct = edgeGeometry(
+      a,
+      b,
+      group.indexOf(e),
+      group.length,
+      forward: e.desde.compareTo(e.hasta) < 0,
     );
+    placed.add(PlacedEdge(e, _avoiding(layout, a, b, direct, lanes)));
   }
   return placed;
 }

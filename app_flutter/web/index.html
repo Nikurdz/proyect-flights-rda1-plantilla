@@ -46,8 +46,80 @@
 
   <title>RAM Alliance | Vuelos</title>
   <link rel="manifest" href="manifest.json">
+
+  <!--
+    Cargador de marca mientras arranca Flutter (descarga y compila el motor):
+    sin dependencias externas, solo HTML y CSS. Sigue el tema del sistema
+    (claro/oscuro) y respeta «reducir movimiento». Se retira solo cuando
+    Flutter pinta su primer fotograma (ver el script al final del body).
+  -->
+  <style>
+    #ram-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: #F5F6F8;
+      color: #0B0E14;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      transition: opacity 0.25s ease;
+    }
+    @media (prefers-color-scheme: dark) {
+      #ram-loader { background: #0B0E14; color: #ECEEF2; }
+    }
+    #ram-loader.ram-loader-done { opacity: 0; pointer-events: none; }
+    #ram-loader svg { width: 72px; height: 72px; overflow: visible; }
+    #ram-loader .ram-arc {
+      fill: none;
+      stroke: #AB9159;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: ram-draw 1.6s cubic-bezier(.65, 0, .35, 1) infinite alternate;
+    }
+    #ram-loader .ram-arc.inner { animation-delay: .25s; stroke-dasharray: 52; stroke-dashoffset: 52; }
+    #ram-loader .ram-dot { fill: #AB9159; animation: ram-dot 1.6s ease-in-out infinite alternate; }
+    #ram-loader .ram-word {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0.32em;
+      text-indent: 0.32em;
+    }
+    #ram-loader .ram-word b { font-weight: 600; }
+    #ram-loader .ram-word span { font-weight: 300; }
+    #ram-loader .ram-msg {
+      margin: 0;
+      font-size: 13px;
+      color: #4F5868;
+      opacity: 0;
+      animation: ram-msg 0.4s ease 3s forwards;
+    }
+    @media (prefers-color-scheme: dark) { #ram-loader .ram-msg { color: #9AA3B2; } }
+    @keyframes ram-draw { to { stroke-dashoffset: 0; } }
+    @keyframes ram-dot { from { opacity: 0.2; } 60%, to { opacity: 1; } }
+    @keyframes ram-msg { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #ram-loader .ram-arc { animation: none; stroke-dashoffset: 0; }
+      #ram-loader .ram-dot { animation: none; }
+      #ram-loader { transition: none; }
+    }
+  </style>
 </head>
 <body>
+  <div id="ram-loader" role="status" aria-live="polite">
+    <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path class="ram-arc" d="M32 14a18 18 0 1 0 18 18"/>
+      <path class="ram-arc inner" d="M32 24a8 8 0 1 0 8 8"/>
+      <circle class="ram-dot" cx="50" cy="32" r="3.2"/>
+    </svg>
+    <p class="ram-word"><b>RAM</b> <span>ALLIANCE</span></p>
+    <p class="ram-msg">Cargando la aplicación…</p>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -57,5 +129,14 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Flutter avisa con este evento al pintar su primer fotograma.
+    window.addEventListener('flutter-first-frame', function () {
+      var loader = document.getElementById('ram-loader');
+      if (!loader) return;
+      loader.classList.add('ram-loader-done');
+      setTimeout(function () { loader.remove(); }, 300);
+    });
+  </script>
 </body>
 </html>

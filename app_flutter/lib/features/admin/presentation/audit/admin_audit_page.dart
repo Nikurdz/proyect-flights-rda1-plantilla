@@ -175,13 +175,6 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          if (_applied.numero.isNotEmpty)
-            RamButton(
-              label: 'Ver flujo de ${_applied.numero}',
-              icon: LucideIcons.network,
-              variant: RamButtonVariant.secondary,
-              onPressed: () => _openFlow(numero: _applied.numero),
-            ),
           RamButton(
             label: 'Mapa general',
             icon: LucideIcons.network,
@@ -274,6 +267,24 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
                       variant: RamButtonVariant.secondary,
                       onPressed: _clear,
                     ),
+                    // Junto a los filtros, sin desplazar la tabla: el flujo de
+                    // la orden o PNR buscados (y el de la solicitud, si se
+                    // filtra por ella).
+                    if (_applied.numero.isNotEmpty)
+                      RamButton(
+                        label: 'Ver flujo de ${_applied.numero}',
+                        icon: LucideIcons.network,
+                        variant: RamButtonVariant.secondary,
+                        onPressed: () => _openFlow(numero: _applied.numero),
+                      ),
+                    if (_applied.correlationId.isNotEmpty)
+                      RamButton(
+                        label: 'Ver flujo de la solicitud',
+                        icon: LucideIcons.network,
+                        variant: RamButtonVariant.secondary,
+                        onPressed: () =>
+                            _openFlow(correlationId: _applied.correlationId),
+                      ),
                   ],
                 ),
               ],
@@ -410,18 +421,20 @@ class _AdminAuditPageState extends ConsumerState<AdminAuditPage> {
 // Línea de tiempo
 // ---------------------------------------------------------------------------
 
+// «Ver flujo» va bajo la fecha, en la primera columna (y no en una columna
+// propia al final) para que se vea sin desplazar la tabla; el resumen es la
+// columna más ancha y puede ocupar varias líneas.
 const _cols = <(String, int)>[
   ('Cuándo (hora de Ecuador)', 15),
-  ('Fuente', 15),
+  ('Fuente', 12),
   ('Tipo', 19),
-  ('Estado', 15),
+  ('Estado', 17),
   ('Quién lo hizo', 13),
   ('Referencia', 12),
-  ('Resumen', 17),
-  ('Id de solicitud', 18),
-  ('Flujo', 13),
+  ('Resumen', 24),
+  ('Id de solicitud', 20),
 ];
-const _tableMinWidth = 1216.0;
+const _tableMinWidth = 1160.0;
 
 StatusBadge _fuenteBadge(String fuente) => StatusBadge(
   label: fuenteLabel(fuente),
@@ -567,9 +580,19 @@ class _TimelineRow extends StatelessWidget {
             children: [
               cell(
                 0,
-                Text(
-                  formatAdminDateTime(it.en),
-                  style: numStyleOf(text.bodySmall),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      formatAdminDateTime(it.en),
+                      style: numStyleOf(text.bodySmall),
+                    ),
+                    if (it.correlationId != null) ...[
+                      const SizedBox(height: 6),
+                      _FlowButton(item: it, onFlow: onFlow),
+                    ],
+                  ],
                 ),
               ),
               cell(1, _fuenteBadge(it.fuente)),
@@ -585,7 +608,6 @@ class _TimelineRow extends StatelessWidget {
               ),
               cell(6, Text(it.resumen ?? '—', style: text.bodySmall)),
               cell(7, _CorrelationLink(id: it.correlationId)),
-              cell(8, _FlowButton(item: it, onFlow: onFlow)),
             ],
           ),
           if (it.esSaga && open)

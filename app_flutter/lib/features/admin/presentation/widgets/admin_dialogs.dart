@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
@@ -10,16 +11,27 @@ import 'package:ram_alliance_app/features/admin/domain/admin_errors.dart';
 /// 600, p. ej. Android) ocupa toda la pantalla con su barra de título; en las
 /// demás es un diálogo centrado. El [builder] devuelve un [AdminDialogFrame].
 Future<T?> showAdminDialog<T>(BuildContext context, WidgetBuilder builder) {
+  // Escape cierra el diálogo (con `barrierDismissible: false` Flutter no lo
+  // hace solo): igual que `Dialog.tsx` en React. `maybePop` respeta un
+  // `PopScope` que pida confirmar.
+  Widget withEscape(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.escape): () =>
+          Navigator.of(context).maybePop(),
+    },
+    // El atajo solo se oye si el foco está dentro: sin campo con foco, lo toma
+    // el propio diálogo.
+    child: Focus(autofocus: true, skipTraversal: true, child: builder(context)),
+  );
   if (context.screenSize == ScreenSize.compact) {
-    return Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push<T>(MaterialPageRoute<T>(fullscreenDialog: true, builder: builder));
+    return Navigator.of(context, rootNavigator: true).push<T>(
+      MaterialPageRoute<T>(fullscreenDialog: true, builder: withEscape),
+    );
   }
   return showDialog<T>(
     context: context,
     barrierDismissible: false,
-    builder: builder,
+    builder: withEscape,
   );
 }
 

@@ -51,6 +51,9 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
   var _cuotas = 1;
   var _revalidating = false;
   var _paying = false;
+
+  /// El pago se aprobó y la página está por cambiarse por la confirmación.
+  var _succeeded = false;
   Object? _paymentError;
   var _disposed = false;
 
@@ -102,7 +105,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
   }
 
   Future<void> _pay() async {
-    if (_paying) return;
+    if (_paying || _succeeded) return;
     _card.touchAll();
     final choice = _card.choice;
     if (choice == null) {
@@ -128,9 +131,20 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
             cuotas: _cuotas,
             idempotencyKey: key,
           );
+      // Si la persona ya salió de la página no hay a dónde llevarla.
+      if (!mounted) return;
       // De la tarjeta no se guarda nada: se borra antes de salir.
       _card.wipe();
-      widget.onSuccess(orden);
+      // Primero se suelta el indicador de carga y la navegación espera a que
+      // ese fotograma termine: cambiar de ruta y reconstruir esta página en el
+      // mismo fotograma descuadraba el árbol de render (visto en las pruebas
+      // e2e en Windows, con una API que tarda en responder).
+      _succeeded = true;
+      setState(() => _paying = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onSuccess(orden);
+      });
+      return;
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _paymentError = error);
@@ -155,7 +169,6 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
           // El aviso de arriba ya dice que el precio cambió.
         }
       }
-    } finally {
       if (mounted) setState(() => _paying = false);
     }
   }

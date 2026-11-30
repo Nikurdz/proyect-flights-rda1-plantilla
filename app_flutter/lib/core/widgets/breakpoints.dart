@@ -18,6 +18,12 @@ extension ScreenSizeContext on BuildContext {
       ScreenSize.forWidth(MediaQuery.sizeOf(this).width);
 }
 
+/// Lado mínimo de un objetivo táctil: 48 px en compacto (la guía de Android y
+/// de Material para el dedo) y 44 px donde manda el puntero.
+extension TouchTargetContext on BuildContext {
+  double get minTouch => screenSize == ScreenSize.compact ? 48 : 44;
+}
+
 /// Ancho máximo del contenido (equivale a `max-w-7xl`).
 const double maxContentWidth = 1280;
 

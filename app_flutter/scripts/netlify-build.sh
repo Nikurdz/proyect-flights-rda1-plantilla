@@ -6,6 +6,9 @@
 #   Build command:     bash scripts/netlify-build.sh
 #   Publish directory: app_flutter/build/web
 #
+# El build es `--wasm` con caída a JS (ver abajo; cifras en
+# src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md).
+#
 # Variables de entorno del sitio:
 #   API_URL           (obligatoria) https://<fqdn>/api/v1
 #   FLUTTER_VERSION   (opcional)    por defecto 3.50.1
@@ -45,5 +48,16 @@ DEFINES=(--dart-define="API_URL=${API_URL}")
 [ -n "${PUBLIC_WEB_URL:-}" ] && DEFINES+=(--dart-define="PUBLIC_WEB_URL=${PUBLIC_WEB_URL}")
 [ -n "${SHOW_TEST_CARDS:-}" ] && DEFINES+=(--dart-define="SHOW_TEST_CARDS=${SHOW_TEST_CARDS}")
 
-flutter build web --release "${DEFINES[@]}"
+# Mejor opción primero: WebAssembly (skwasm). Genera además la versión JS
+# (CanvasKit) y el cargador elige en el navegador: Chrome/Edge/Firefox recientes
+# usan wasm, los demás caen solos a JS. Si el compilador a wasm fallara, se
+# compila solo la versión JS: el sitio sale igual.
+if flutter build web --release --wasm "${DEFINES[@]}"; then
+  echo "Build web: wasm + JS (el navegador elige)"
+else
+  echo "El build wasm falló; se compila solo JS." >&2
+  flutter build web --release "${DEFINES[@]}"
+fi
+# Quita las fuentes variables de Lucide que la app no usa (~1,5 MB comprimidas).
+node scripts/trim-web-fonts.js build/web
 echo "Listo: build/web"

@@ -9,6 +9,7 @@ import 'package:ram_alliance_app/core/theme/ram_logo.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 import 'package:ram_alliance_app/core/widgets/ram_button.dart';
+import 'package:ram_alliance_app/core/widgets/skip_link.dart';
 import 'package:ram_alliance_app/core/widgets/theme_toggle.dart';
 import 'package:ram_alliance_app/core/widgets/wake_up_banner.dart';
 
@@ -41,7 +42,7 @@ bool _isActive(_NavItem item, String location) =>
 ///
 /// Convención: las páginas devuelven un widget de alto natural (sin
 /// `Scrollable` propio a pantalla completa); el shell se encarga del scroll.
-class PublicShell extends ConsumerWidget {
+class PublicShell extends ConsumerStatefulWidget {
   const PublicShell({required this.location, required this.child, super.key});
 
   /// Ruta actual (para marcar la sección activa).
@@ -49,43 +50,89 @@ class PublicShell extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PublicShell> createState() => _PublicShellState();
+}
+
+class _PublicShellState extends ConsumerState<PublicShell> {
+  /// El contenido de la página: a donde lleva «Saltar al contenido».
+  final _content = FocusNode(debugLabel: 'contenido');
+
+  @override
+  void dispose() {
+    _content.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final location = widget.location;
+    final child = widget.child;
     final t = context.ram;
     final session = ref.watch(sessionProvider).session;
     final isCustomer = session?.isCustomer ?? false;
-    final inline = context.screenSize == ScreenSize.wide;
+    // La navegación va en línea solo si cabe: con el texto ampliado (1,3×) las
+    // pestañas ya no caben en 1280 px y pasan al menú.
+    final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final inline =
+        context.screenSize == ScreenSize.wide &&
+        MediaQuery.sizeOf(context).width / textScale >= 1100;
     final items = _navItems(isCustomer: isCustomer);
 
     return Scaffold(
       endDrawer: inline
           ? null
           : _MenuDrawer(items: items, location: location, session: session),
-      body: Column(
-        children: [
-          _Header(items: items, location: location, inline: inline),
-          const WakeUpBanner(),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: box.maxHeight),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: (box.maxHeight - 120).clamp(0, 4000),
+      // Orden de teclado = orden de lectura: enlace de salto, cabecera,
+      // contenido, pie (sin esto el pie y la cabecera se recorrían al revés).
+      body: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Column(
+          children: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(0),
+              child: SkipLink(target: _content),
+            ),
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(1),
+              child: _Header(items: items, location: location, inline: inline),
+            ),
+            const WakeUpBanner(),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: box.maxHeight),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (box.maxHeight - 120).clamp(0, 4000),
+                          ),
+                          child: FocusTraversalOrder(
+                            order: const NumericFocusOrder(2),
+                            child: Focus(
+                              focusNode: _content,
+                              skipTraversal: true,
+                              child: child,
+                            ),
+                          ),
                         ),
-                        child: child,
-                      ),
-                      ColoredBox(color: t.surface, child: const _Footer()),
-                    ],
+                        FocusTraversalOrder(
+                          order: const NumericFocusOrder(3),
+                          child: ColoredBox(
+                            color: t.surface,
+                            child: const _Footer(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -126,7 +173,10 @@ class _Header extends ConsumerWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(RamRadius.lg),
                     onTap: () => context.go('/'),
-                    child: const RamLogo(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: context.minTouch),
+                      child: const Center(widthFactor: 1, child: RamLogo()),
+                    ),
                   ),
                 ),
                 if (inline) ...[

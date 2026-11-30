@@ -2,13 +2,21 @@
 
 Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F5 (admin II: finanzas y sistema).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
+**Estado: F0-F6 hechas (F6: endurecimiento y preparación del cambio).** El cambio del sitio principal y el archivo de React **no se han ejecutado**: el runbook está en `src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md`. Antes de F6 estaban hechas, además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
 
 - **F2 cuenta:** `/login` (con `?next=`, redirige a `/admin` o `/mis-ordenes` según el rol), `/registro` (reglas de `registration-schema.ts` portadas; tras crear la cuenta inicia sesión y agrega a ella el viaje que se compró como invitado), `/verificar-correo`, `/mis-ordenes` (historial con cursor y «Cargar más viajes», agregar un viaje de invitado), `/mi-cuenta` (perfil y preferencia de ofertas). La cabecera cambia por tipo de sesión (invitado, cliente, administrador), en ancho y en el menú compacto.
 - **F3 experiencias y contenido:** `/experiencias` (búsqueda con espera de 350 ms, paginación de 12), `/experiencias/:id` (reserva con `Idempotency-Key` y pago simulado), `/mis-experiencias` (con cancelación; sin sesión no redirige: la página invita a iniciar sesión, como React), `/transparencia`, `/condiciones-transporte`, `/terminos`, `/privacidad`, `/ayuda` (anclas `#cuenta`, `#familias`…) y el 404 con el diseño de React.
 
 - **F4 admin I (ventas y operación):** `/admin/dashboard` (KPIs, gráficas pintadas con `CustomPainter` con los colores del tema, ventana 7/30/90 días, refresco cada 60 s), `/admin/ordenes` (filtros, «Cargar más» por cursor, detalle con pasajeros, QR y asientos), `/admin/reservas` (mostrador: filtros, detalle, check-in, cotización y cancelación con `Idempotency-Key`, exportación CSV), `/admin/vuelos` (crear con sugerencias, editar, reprogramar, estado/puerta/retraso, cancelar, eliminar con `409 FLIGHT_IN_USE`, cabina y asientos reservados) y `/admin/aeropuertos` (alta con confirmación y `confirmar: true`). 
 - **F5 admin II (finanzas y sistema):** `/admin/facturacion` (facturas con filtros y detalle de líneas, IVA y totales), `/admin/facturacion-booking` (conciliación: totales, resumen por día de Ecuador, alertas de IVA, notas de crédito, CSV), `/admin/usuarios` (alta, roles, `409 LAST_ADMIN` explicado, aviso de que el rol aplica al próximo inicio de sesión), `/admin/auditoria` (trazabilidad: línea de tiempo con filtros y cursor `antes`, pasos de saga, CSV, flujo y mapa general), `/admin/webhooks` (suscripciones y entregas, reintento, `?estado=DEAD`) y `/admin/observabilidad` (resumen de la base de datos y «En vivo» del proceso). Ya no queda ninguna ruta «En migración»; `AdminProvidersPage` y `AdminNodesHealthPage` no se migran (React las redirige al dashboard). React sigue en producción hasta alcanzar la paridad.
+
+**F6 endurecimiento (resumen; detalle y cifras en `MIGRACION-FLUTTER.md`):**
+
+- **Defectos corregidos:** el mapa de asientos ya no atrapa la rueda (crece a su alto natural); `/ayuda#cuenta` y `/transparencia#familias` conservan el `#` y se desplazan a la sección (`core/router/url_strategy*.dart`); `→` y `≥` se dibujan sin red (fuente de respaldo `SymbolsFallback`, ver «Fuente»); en la trazabilidad las aristas entre nodos no contiguos rodean por un carril lateral (`trace_layout.dart`) y «Ver flujo» está junto a los filtros y en la primera columna de la tabla.
+- **Accesibilidad:** objetivos táctiles de 48 px en compacto (`context.minTouch`), texto al 130 % sin desbordes, enlace «Saltar al contenido» (`SkipLink`) y orden de Tab cabecera-contenido-pie, Escape cierra los diálogos de administración. Pruebas en `test/accessibility/` (guías `meetsGuideline`, 1,3× y teclado) y `test/core/contrast_test.dart` (AA de los tokens, claro y oscuro).
+- **Web:** `netlify-build.sh` compila con `--wasm` (con caída a JS), quita las fuentes variables de Lucide que no se usan (`scripts/trim-web-fonts.js`) y `web/index.html` trae un cargador de marca sin dependencias.
+- **e2e:** `integration_test/` (3 escenarios de Playwright portados, 4 pruebas) sobre la app real de Windows con la API simulada (`test/support/e2e_api.dart`); job `flutter-e2e` en CI.
+- **Contrato:** `test/contract/api_contract_test.dart` comprueba que cada operación de `lib/core/api/api_endpoints.dart` (la lista de lo que consume la app, que a su vez debe coincidir con lo que llaman los repositorios) existe en `contracts/vuelos-ecommerce-openapi.yaml`. Es la contrapartida del Pact de React, que se mantiene hasta el cambio.
 
 **Diferencias con React en F5:**
 
@@ -77,11 +85,17 @@ El `http` en claro solo funciona en builds **debug** de Android (`android/app/sr
 dart run build_runner build --delete-conflicting-outputs   # freezed + json_serializable
 dart format .                                              # CI usa --set-exit-if-changed
 flutter analyze                                            # very_good_analysis, 0 issues
-flutter test
-flutter build web --release
+flutter test                                               # unitarias, widgets, accesibilidad, contrato, e2e en la VM
+flutter test integration_test -d windows                   # e2e sobre la app real de Windows (API simulada)
+flutter build web --release --wasm                         # wasm + JS; el navegador elige
 ```
 
-Android y Windows se compilan en CI (`.github/workflows/flutter-release.yml`).
+- `test/accessibility/`: guías `meetsGuideline` (tamaño táctil, etiquetas, contraste), texto 1,3× y teclado en las pantallas clave.
+- `test/contract/`: las rutas que usa la app existen en el OpenAPI (`../contracts/vuelos-ecommerce-openapi.yaml`, generado; no se edita).
+- `test/features/e2e_scenarios_test.dart` e `integration_test/app_e2e_test.dart` corren los mismos escenarios (`test/support/e2e_scenarios.dart`) en la VM y en Windows.
+- Si añades una llamada a la API en un repositorio, regístrala en `lib/core/api/api_endpoints.dart` o el test de contrato falla.
+
+Android y Windows se compilan en CI (`.github/workflows/flutter-release.yml`); `ci.yml` corre `flutter` (formato, análisis, pruebas, build web wasm) y `flutter-e2e` (Windows).
 
 ## Generación de código
 
@@ -111,10 +125,11 @@ lib/
     widgets/           kit de UI: botón, campo, tarjeta, insignia, estados, shells adaptables
   features/            home, account, admin (shell, menú y las páginas de F4 y F5)
   core/files/          save_file.dart: guardar/compartir archivos (import condicional web/io)
-test/                  money, time, sesión, ApiClient/ProblemDetails, guardas, widgets (home y router)
+test/                  money, tiempo, sesión, ApiClient/ProblemDetails, guardas, fuente, contraste, contrato, accesibilidad, widgets y flujos
 web/                   index.html, _redirects (SPA), favicon
-assets/fonts/          Instrument Sans (variable) + licencia OFL
-scripts/               netlify-build.sh
+assets/fonts/          Instrument Sans (variable) + SymbolsFallback (DejaVu) y sus licencias
+scripts/               netlify-build.sh, trim-web-fonts.js
+integration_test/      e2e sobre la app real (Windows)
 ```
 
 Dentro de cada feature, cuando crezca: `data/` (repositorios), `application/` (providers) y `presentation/` (pantallas).
@@ -132,13 +147,15 @@ Dentro de cada feature, cuando crezca: `data/` (repositorios), `application/` (p
 
 Instrument Sans va empaquetada (`assets/fonts/InstrumentSans-Variable.ttf`, licencia SIL OFL), sin pedir nada por red. Fontsource solo trae `woff2` (que Flutter no carga en Android/Windows), así que se convirtió una vez a TTF con `fontTools` (subconjunto latino, eje `wght` 400-700; basta para español). Los pesos se piden con `FontVariation('wght', n)` desde `ramStyle()` en `core/theme/app_theme.dart`.
 
+**Símbolos de respaldo (F6).** Instrument Sans no trae `→` ni `≥` (ni `✓`, `≤`…), que la app usa en rutas y flujos: sin respaldo saldrían como cuadros en Android y Windows sin red. `assets/fonts/SymbolsFallback-Regular.ttf` (4 KB) es un subconjunto de **DejaVu Sans** (licencia libre, `assets/fonts/DejaVu-LICENSE.txt`) y va en `fontFamilyFallback` de todos los estilos. `test/core/font_coverage_test.dart` recorre todo carácter no ASCII de `lib/` y falla si ninguna de las dos fuentes lo dibuja. Para añadir un símbolo nuevo: `python -m fontTools.subset DejaVuSans.ttf --unicodes=U+… --output-file=assets/fonts/SymbolsFallback-Regular.ttf` incluyendo los que ya están (ver la lista en el test).
+
 ## Despliegue web en Netlify (segundo sitio)
 
-El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el cambio.
+El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el cambio. El paso a sitio principal (con rollback) está en el runbook de `src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md`; **no se ha ejecutado**.
 
 1. Netlify → *Add new site* → importar este repo, rama `vuelos`.
 2. **Base directory:** `app_flutter`.
-3. **Build command:** `bash scripts/netlify-build.sh` (instala Flutter porque la imagen de Netlify no lo trae y ejecuta `flutter build web --release --dart-define=API_URL=...`).
+3. **Build command:** `bash scripts/netlify-build.sh` (instala Flutter porque la imagen de Netlify no lo trae y ejecuta `flutter build web --release --wasm --dart-define=API_URL=...`; si el build wasm fallara compila solo JS, y después quita las fuentes variables de Lucide que no se usan con `scripts/trim-web-fonts.js`).
 4. **Publish directory:** `app_flutter/build/web`.
 5. Variables del sitio: `API_URL=https://<fqdn>/api/v1` (obligatoria), opcionales `FLUTTER_VERSION`, `PUBLIC_WEB_URL`, `SHOW_TEST_CARDS`.
 6. `web/_redirects` (`/*  /index.html  200`) ya hace de SPA: las URLs sin `#` (`/verificar/:codigo`, `/checkout/:offerId`) funcionan al recargar.
@@ -146,7 +163,7 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## CI y distribución
 
-- `.github/workflows/ci.yml`, job `flutter`: `pub get`, `dart format --set-exit-if-changed`, `build_runner` + `git diff --exit-code`, `flutter analyze`, `flutter test`, `flutter build web --release`.
+- `.github/workflows/ci.yml`, job `flutter`: `pub get`, `dart format --set-exit-if-changed`, `build_runner` + `git diff --exit-code`, `flutter analyze`, `flutter test`, `flutter build web --release --wasm`. Job `flutter-e2e` (`windows-latest`): `flutter test integration_test -d windows`.
 - `.github/workflows/flutter-release.yml`: en push a `vuelos` con cambios en `app_flutter/**` y en tags `app-v*` construye el APK (Android), el zip de Windows y el zip web, y los sube como artefactos; con tag `app-v*` crea además un Release con los tres.
   - Variable de repositorio `FLUTTER_API_URL` = URL de la API que se compila dentro de los binarios.
   - Firma del APK: secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Sin ellos se firma con la clave debug y el job lo avisa. Si se pierde el keystore, los APK nuevos no se instalan sobre los anteriores. `android/app/build.gradle.kts` lee `android/key.properties` si existe (ignorado por git, igual que `*.jks`).
@@ -154,4 +171,6 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## Pendiente (siguientes fases)
 
-F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
+- **El cambio** (sitio principal a Flutter, archivo de `frontend/`, decisión sobre el Pact): runbook en `MIGRACION-FLUTTER.md`; lo ejecuta una persona con acceso a Netlify, Azure y GitHub.
+- Prueba en un dispositivo o emulador Android reales; Lighthouse sobre el sitio publicado; lector de pantalla real.
+- F7 (opcional): posventa y check-in del cliente, con su propio plan.

@@ -4,6 +4,11 @@ import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 /// Familia declarada en `pubspec.yaml` (Instrument Sans, fuente variable).
 const fontFamily = 'InstrumentSans';
 
+/// Respaldo para los símbolos que Instrument Sans no trae (flechas `→`, `≥`,
+/// `✓`…): un subconjunto de DejaVu Sans empaquetado (`pubspec.yaml`), para que
+/// se dibujen sin red en Android y Windows y no salgan como «tofu».
+const fontFamilyFallback = ['SymbolsFallback'];
+
 /// Estilo de texto de la marca con el eje de peso de la fuente variable.
 TextStyle ramStyle(
   double size,
@@ -13,6 +18,7 @@ TextStyle ramStyle(
   double letterSpacing = 0,
 }) => TextStyle(
   fontFamily: fontFamily,
+  fontFamilyFallback: fontFamilyFallback,
   fontSize: size,
   height: height / size,
   color: color,
@@ -91,6 +97,7 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: t.paper,
     canvasColor: t.surface,
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     textTheme: text,
     dividerColor: t.line,
     dividerTheme: DividerThemeData(color: t.line, space: 1, thickness: 1),

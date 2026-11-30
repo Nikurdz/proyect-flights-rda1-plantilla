@@ -55,17 +55,24 @@ class _LegalPageState extends ConsumerState<LegalPage> {
     }
   }
 
-  void _scheduleScroll() {
+  void _scheduleScroll() => _tryScroll(10);
+
+  /// Al abrir la URL con ancla el shell aún se está montando: reintenta unos
+  /// cuadros hasta que la sección y su `Scrollable` existan.
+  void _tryScroll(int attemptsLeft) {
     final anchor = widget.anchor;
     if (anchor == null || anchor.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _keys[anchor]?.currentContext;
-      if (context != null && context.mounted) {
+      if (!mounted) return;
+      final target = _keys[anchor]?.currentContext;
+      if (target != null && Scrollable.maybeOf(target) != null) {
         Scrollable.ensureVisible(
-          context,
+          target,
           duration: const Duration(milliseconds: 250),
           alignment: 0.02,
         );
+      } else if (attemptsLeft > 0) {
+        _tryScroll(attemptsLeft - 1);
       }
     });
   }

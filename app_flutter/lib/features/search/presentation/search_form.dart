@@ -5,6 +5,7 @@ import 'package:ram_alliance_app/core/theme/app_theme.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/time/day_math.dart';
 import 'package:ram_alliance_app/core/time/ecuador_time.dart';
+import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 import 'package:ram_alliance_app/core/widgets/ram_button.dart';
 import 'package:ram_alliance_app/core/widgets/ram_date_field.dart';
 import 'package:ram_alliance_app/features/search/domain/search_params.dart';
@@ -152,7 +153,7 @@ class _SearchFormState extends State<SearchForm> {
           onTap: () => setState(() => _trip = value),
           borderRadius: BorderRadius.circular(999),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
+            constraints: BoxConstraints(minHeight: context.minTouch),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: selected ? t.ink : t.ink.withValues(alpha: 0.07),
@@ -216,7 +217,7 @@ class _SearchFormState extends State<SearchForm> {
               border: Border.all(color: t.lineStrong),
             ),
             child: SizedBox.square(
-              dimension: 44,
+              dimension: context.minTouch,
               child: Icon(LucideIcons.arrowLeftRight, size: 16, color: t.muted),
             ),
           ),

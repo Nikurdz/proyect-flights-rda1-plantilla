@@ -346,7 +346,7 @@ class SeatLegend extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(label, style: text.bodySmall),
+          Flexible(child: Text(label, style: text.bodySmall)),
         ],
       );
     }

@@ -8,6 +8,7 @@ import 'package:ram_alliance_app/core/theme/ram_logo.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 import 'package:ram_alliance_app/core/widgets/ram_button.dart';
+import 'package:ram_alliance_app/core/widgets/skip_link.dart';
 import 'package:ram_alliance_app/core/widgets/states.dart';
 import 'package:ram_alliance_app/core/widgets/theme_toggle.dart';
 import 'package:ram_alliance_app/core/widgets/wake_up_banner.dart';
@@ -15,14 +16,30 @@ import 'package:ram_alliance_app/features/admin/admin_nav.dart';
 
 /// Diseño del back office. Ancho: barra lateral con grupos. Medio: riel de
 /// iconos. Compacto: cajón de navegación detrás de un botón de menú.
-class AdminShell extends ConsumerWidget {
+class AdminShell extends ConsumerStatefulWidget {
   const AdminShell({required this.location, required this.child, super.key});
 
   final String location;
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminShell> createState() => _AdminShellState();
+}
+
+class _AdminShellState extends ConsumerState<AdminShell> {
+  /// El contenido de la página: a donde lleva «Saltar al contenido».
+  final _content = FocusNode(debugLabel: 'contenido');
+
+  @override
+  void dispose() {
+    _content.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final location = widget.location;
+    final child = widget.child;
     final session = ref.watch(sessionProvider).session;
     // Las guardas deciden qué mostrar; la API es la barrera real.
     if (session == null || !session.isAdmin) {
@@ -41,36 +58,59 @@ class AdminShell extends ConsumerWidget {
             )
           : null,
       body: SafeArea(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
           children: [
-            if (size == ScreenSize.wide)
-              SizedBox(
-                width: 264,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: t.surface,
-                    border: Border(right: BorderSide(color: t.line)),
-                  ),
-                  child: _Sidebar(location: location),
-                ),
-              ),
-            if (size == ScreenSize.medium) _Rail(location: location),
-            Expanded(
-              child: Column(
-                children: [
-                  _TopBar(
-                    title: current?.label ?? 'Administración',
-                    showMenu: size == ScreenSize.compact,
-                  ),
-                  const WakeUpBanner(),
-                  Expanded(child: SingleChildScrollView(child: child)),
-                ],
-              ),
-            ),
+            SkipLink(target: _content),
+            Expanded(child: _body(size, current, t, location, child)),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _body(
+    ScreenSize size,
+    AdminNavItem? current,
+    RamTokens t,
+    String location,
+    Widget child,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (size == ScreenSize.wide)
+          SizedBox(
+            width: 264,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: t.surface,
+                border: Border(right: BorderSide(color: t.line)),
+              ),
+              child: _Sidebar(location: location),
+            ),
+          ),
+        if (size == ScreenSize.medium) _Rail(location: location),
+        Expanded(
+          child: Column(
+            children: [
+              _TopBar(
+                title: current?.label ?? 'Administración',
+                showMenu: size == ScreenSize.compact,
+              ),
+              const WakeUpBanner(),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Focus(
+                    focusNode: _content,
+                    skipTraversal: true,
+                    child: child,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

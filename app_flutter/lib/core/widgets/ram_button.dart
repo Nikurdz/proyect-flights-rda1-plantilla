@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:ram_alliance_app/core/theme/app_theme.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
+import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 
 /// Variantes del botón.
 enum RamButtonVariant {
@@ -68,7 +69,7 @@ class RamButton extends StatelessWidget {
         variant == RamButtonVariant.danger;
 
     final style = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
+      minimumSize: WidgetStatePropertyAll(Size(44, context.minTouch)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       ),

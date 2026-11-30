@@ -119,3 +119,29 @@ Cada fase termina con la app desplegada en el segundo sitio Netlify y los artefa
 - **e2e:** `integration_test` con la API simulada por un adaptador de `dio`, con los mismos 3 escenarios de Playwright (compra de invitado, etc.), en web (Chrome) y Windows en CI. Más una prueba manual en un emulador Android.
 - **Contra el backend real:** compra completa de invitado y de cliente contra la API local (`npm run start:dev` + `seed:vuelos`) en las tres plataformas. Comprobar que el pedido aparece en `/admin/ordenes` y en la trazabilidad.
 - **Criterio de terminado (F6):** tabla de paridad 31/31 en verde en las tres plataformas, Nielsen revisado, sitio principal en Flutter, APK y Windows publicados como Release, React archivado y documentación actualizada.
+
+## Estado (actualizado 2026-11-30)
+
+| Fase | Estado |
+|------|--------|
+| F0 · Fundaciones | Hecha |
+| F1 · Viajero: búsqueda a compra | Hecha |
+| F2 · Cuenta | Hecha |
+| F3 · Experiencias y contenido | Hecha |
+| F4 · Admin I: ventas y operación | Hecha |
+| F5 · Admin II: finanzas y sistema | Hecha |
+| F6 · Endurecimiento y preparación del cambio | **Hecha, sin ejecutar el cambio** |
+| F6 · El cambio (sitio principal, archivo de React) | **Pendiente**: runbook escrito, no ejecutado |
+| F7 · Posventa y check-in del cliente (opcional) | Sin empezar |
+
+**Paridad:** las 31 rutas están migradas (tabla en [`RDA3-docs/MIGRACION-FLUTTER.md`](../RDA3-docs/MIGRACION-FLUTTER.md)). Verificación por pruebas de widgets (1280 y 360 px), 4 escenarios e2e sobre la app real de Windows y comprobación manual en Chrome. **Falta** la prueba en un Android real o emulador.
+
+**Riesgos del plan resueltos en F6:**
+
+- **Pact consumidor:** se tomó la opción (a). El Pact de React se mantiene hasta el cambio; Flutter usa `test/contract/api_contract_test.dart`, que comprueba que las 65 operaciones que usa la app existen en `contracts/vuelos-ecommerce-openapi.yaml` (resultado: ninguna ausente). Qué cambia en el job `backend` de CI al retirar React: ver §8 y el paso 8 del runbook.
+- **Flutter Web, peso de la primera carga:** medido (JS y wasm), compilación `--wasm` con caída a JS, fuentes de Lucide sin uso retiradas y cargador de marca. Cifras en §9 del documento de migración.
+- **Heurísticas de Nielsen y accesibilidad:** revisadas una a una; corregidos objetivos táctiles, desbordes con texto 1,3×, enlace de salto, orden de Tab y Escape en los diálogos de administración.
+
+**Cambios respecto a lo previsto:** además de los pasos de F6, se corrigieron cinco defectos hallados al probar en navegador y con las pruebas e2e (mapa de asientos, anclas de `/ayuda`, símbolos sin fuente, trazabilidad, cambio de ruta tras el pago); detalle en §5 del documento de migración. El cliente de la API se escribió a mano (decisión de F0, ver `app_flutter/README.md`).
+
+**Siguiente:** ejecutar el runbook (§11), tras la prueba manual en Android y Windows.

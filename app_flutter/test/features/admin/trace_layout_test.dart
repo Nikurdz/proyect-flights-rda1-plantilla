@@ -196,5 +196,72 @@ void main() {
       final placed = placeEdges(layout, [edge('web', 'nada')]);
       expect(placed, isEmpty);
     });
+
+    group('flechas entre nodos no contiguos', () {
+      final tall = layoutNodes([
+        node('web', 'cliente'),
+        node('api', 'servicio'),
+        node('pagos', 'servicio'),
+        node('webhooks', 'servicio'),
+        node('booking', 'externo'),
+      ]);
+
+      bool overlaps(EdgeGeometry g, Set<String> except) => g
+          .sample(60)
+          .any(
+            (p) => tall.nodes.any(
+              (n) =>
+                  !except.contains(n.id) &&
+                  (p.x - n.x).abs() < nodeW / 2 &&
+                  (p.y - n.y).abs() < nodeH / 2,
+            ),
+          );
+
+      test('API → Webhooks rodea a Pagos por un carril lateral', () {
+        final placed = placeEdges(tall, [edge('api', 'webhooks')]);
+        final g = placed.single.geometry;
+        expect(g.c2, isNotNull);
+        expect(overlaps(g, {'api', 'webhooks'}), isFalse);
+        // Sale por el lado derecho de la columna, nunca por dentro de ella.
+        expect(
+          g.sample(60).every((p) => p.x >= 450 + nodeW / 2 - 0.01),
+          isTrue,
+        );
+      });
+
+      test(
+        'dos flechas no contiguas de una columna usan carriles distintos',
+        () {
+          final placed = placeEdges(tall, [
+            edge('api', 'webhooks'),
+            edge('webhooks', 'api', orden: 2),
+          ]);
+          expect(
+            placed[0].geometry.label.x,
+            lessThan(placed[1].geometry.label.x),
+          );
+        },
+      );
+
+      test('una flecha entre nodos contiguos no cambia', () {
+        final placed = placeEdges(tall, [edge('api', 'pagos')]);
+        expect(placed.single.geometry.c2, isNull);
+      });
+
+      test('cliente → externo no atraviesa la columna central', () {
+        final placed = placeEdges(tall, [edge('web', 'booking')]);
+        expect(overlaps(placed.single.geometry, {'web', 'booking'}), isFalse);
+      });
+
+      test('la columna de la derecha rodea por su lado izquierdo', () {
+        final right = layoutNodes([
+          node('b1', 'externo'),
+          node('b2', 'externo'),
+          node('b3', 'externo'),
+        ]);
+        final g = placeEdges(right, [edge('b1', 'b3')]).single.geometry;
+        expect(g.label.x, lessThan(770 - nodeW / 2));
+      });
+    });
   });
 }

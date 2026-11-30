@@ -617,9 +617,12 @@ class _PassengerTicket extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Boleto electrónico', style: text.bodySmall),
-              SelectableText(
-                pax.eTicket ?? 'Pendiente',
-                style: numStyle(text.labelLarge!.copyWith(color: t.ink)),
+              Flexible(
+                child: SelectableText(
+                  pax.eTicket ?? 'Pendiente',
+                  textAlign: TextAlign.end,
+                  style: numStyle(text.labelLarge!.copyWith(color: t.ink)),
+                ),
               ),
             ],
           ),
