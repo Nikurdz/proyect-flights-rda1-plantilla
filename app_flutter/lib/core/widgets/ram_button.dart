@@ -15,6 +15,9 @@ enum RamButtonVariant {
 
   /// Sin fondo: acción terciaria.
   ghost,
+
+  /// Relleno de peligro: acción destructiva (cancelar, eliminar).
+  danger,
 }
 
 /// Botón del kit RAM: alto mínimo 44 (objetivo táctil), foco visible, estado de
@@ -56,7 +59,13 @@ class RamButton extends StatelessWidget {
         BorderSide(color: t.lineStrong),
       ),
       RamButtonVariant.ghost => (Colors.transparent, t.ink, BorderSide.none),
+      RamButtonVariant.danger => (t.danger, t.onDanger, BorderSide.none),
     };
+
+    final filled =
+        variant == RamButtonVariant.primary ||
+        variant == RamButtonVariant.accent ||
+        variant == RamButtonVariant.danger;
 
     final style = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
@@ -72,15 +81,11 @@ class RamButton extends StatelessWidget {
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) {
-          return variant == RamButtonVariant.primary ||
-                  variant == RamButtonVariant.accent
-              ? t.ink.withValues(alpha: 0.12)
-              : Colors.transparent;
+          return filled ? t.ink.withValues(alpha: 0.12) : Colors.transparent;
         }
         if (states.contains(WidgetState.hovered) ||
             states.contains(WidgetState.pressed)) {
-          return variant == RamButtonVariant.primary ||
-                  variant == RamButtonVariant.accent
+          return filled
               ? bg.withValues(alpha: 0.9)
               : t.ink.withValues(alpha: 0.06);
         }

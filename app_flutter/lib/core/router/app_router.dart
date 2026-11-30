@@ -11,6 +11,11 @@ import 'package:ram_alliance_app/features/account/presentation/profile_page.dart
 import 'package:ram_alliance_app/features/account/presentation/register_page.dart';
 import 'package:ram_alliance_app/features/account/presentation/verify_email_page.dart';
 import 'package:ram_alliance_app/features/admin/admin_shell.dart';
+import 'package:ram_alliance_app/features/admin/presentation/airports/admin_airports_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/dashboard/admin_dashboard_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/flights/admin_flights_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/orders/admin_orders_page.dart';
+import 'package:ram_alliance_app/features/admin/presentation/reservations/admin_reservations_page.dart';
 import 'package:ram_alliance_app/features/checkout/presentation/checkout_page.dart';
 import 'package:ram_alliance_app/features/experiences/presentation/experience_detail_page.dart';
 import 'package:ram_alliance_app/features/experiences/presentation/experiences_page.dart';
@@ -129,11 +134,20 @@ GoRouter buildRouter({
         builder: (context, state, child) =>
             AdminShell(location: state.uri.path, child: child),
         routes: [
-          _todo('/admin/dashboard', 'AdminDashboardPage'),
-          _todo('/admin/ordenes', 'AdminOrdersPage'),
-          _todo('/admin/reservas', 'AdminReservationsPage'),
-          _todo('/admin/vuelos', 'AdminFlightsPage'),
-          _todo('/admin/aeropuertos', 'AdminAirportsPage'),
+          _page(
+            '/admin/dashboard',
+            (context, state) => const AdminDashboardPage(),
+          ),
+          _page('/admin/ordenes', (context, state) => const AdminOrdersPage()),
+          _page(
+            '/admin/reservas',
+            (context, state) => const AdminReservationsPage(),
+          ),
+          _page('/admin/vuelos', (context, state) => const AdminFlightsPage()),
+          _page(
+            '/admin/aeropuertos',
+            (context, state) => const AdminAirportsPage(),
+          ),
           _todo('/admin/usuarios', 'AdminUsersPage'),
           _todo('/admin/facturacion', 'AdminInvoicesPage'),
           _todo('/admin/facturacion-booking', 'AdminBookingBillingPage'),

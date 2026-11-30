@@ -2,12 +2,22 @@
 
 Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F3 (cuenta, experiencias y contenido).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
+**Estado: F4 (admin I: ventas y operación).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
 
 - **F2 cuenta:** `/login` (con `?next=`, redirige a `/admin` o `/mis-ordenes` según el rol), `/registro` (reglas de `registration-schema.ts` portadas; tras crear la cuenta inicia sesión y agrega a ella el viaje que se compró como invitado), `/verificar-correo`, `/mis-ordenes` (historial con cursor y «Cargar más viajes», agregar un viaje de invitado), `/mi-cuenta` (perfil y preferencia de ofertas). La cabecera cambia por tipo de sesión (invitado, cliente, administrador), en ancho y en el menú compacto.
 - **F3 experiencias y contenido:** `/experiencias` (búsqueda con espera de 350 ms, paginación de 12), `/experiencias/:id` (reserva con `Idempotency-Key` y pago simulado), `/mis-experiencias` (con cancelación; sin sesión no redirige: la página invita a iniciar sesión, como React), `/transparencia`, `/condiciones-transporte`, `/terminos`, `/privacidad`, `/ayuda` (anclas `#cuenta`, `#familias`…) y el 404 con el diseño de React.
 
-Las pantallas de administración siguen mostrando «En migración» (F4-F5). React sigue en producción hasta alcanzar la paridad.
+- **F4 admin I (ventas y operación):** `/admin/dashboard` (KPIs, gráficas pintadas con `CustomPainter` con los colores del tema, ventana 7/30/90 días, refresco cada 60 s), `/admin/ordenes` (filtros, «Cargar más» por cursor, detalle con pasajeros, QR y asientos), `/admin/reservas` (mostrador: filtros, detalle, check-in, cotización y cancelación con `Idempotency-Key`, exportación CSV), `/admin/vuelos` (crear con sugerencias, editar, reprogramar, estado/puerta/retraso, cancelar, eliminar con `409 FLIGHT_IN_USE`, cabina y asientos reservados) y `/admin/aeropuertos` (alta con confirmación y `confirmar: true`). Usuarios, facturas, conciliación, webhooks, trazabilidad y observabilidad siguen en «En migración» (F5). React sigue en producción hasta alcanzar la paridad.
+
+**Admin adaptable:** en ancho (≥ 600) las listas son tablas que se desplazan en horizontal si no caben; en compacto (< 600, Android) son tarjetas. Los formularios y detalles son diálogos centrados en ancho y pantalla completa (con las acciones fijas abajo) en compacto; las confirmaciones son diálogo u hoja inferior (`features/admin/presentation/widgets/`).
+
+**Diferencias con React en F4:**
+
+- El estado operativo de un vuelo en la lista va en español («Retrasado · est. … · puerta B12»); React muestra el código.
+- La fecha y hora (`datetime-local`) son dos campos: fecha DD/MM/AAAA (o calendario) y hora HH:MM de 24 h, siempre en hora de Ecuador (`RamDateTimeField`).
+- Origen y destino de vuelos usan el selector de aeropuertos de la búsqueda (catálogo real) en lugar de un campo de 3 letras con sugerencias.
+- El CSV de reservas se entrega con `core/files/save_file.dart`: descarga en web, hoja de compartir en Android (`share_plus`) y carpeta Descargas en Windows (`path_provider`). Se antepone la marca BOM UTF-8 para Excel. Es reutilizable (`FileSaver.saveText`).
+- Las migas «Administración › Grupo» solo se ven fuera de compacto.
 
 **Diferencias con React (decididas):**
 
@@ -89,7 +99,8 @@ lib/
     money/             Money en unidades menores enteras
     time/              America/Guayaquil, formateo es_EC
     widgets/           kit de UI: botón, campo, tarjeta, insignia, estados, shells adaptables
-  features/            home, account (login), admin (shell + menú), placeholder
+  features/            home, account, admin (shell, menú y las páginas de F4), placeholder
+  core/files/          save_file.dart: guardar/compartir archivos (import condicional web/io)
 test/                  money, time, sesión, ApiClient/ProblemDetails, guardas, widgets (home y router)
 web/                   index.html, _redirects (SPA), favicon
 assets/fonts/          Instrument Sans (variable) + licencia OFL
@@ -133,4 +144,4 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## Pendiente (siguientes fases)
 
-F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
+F5 admin II (usuarios, finanzas, webhooks, trazabilidad, observabilidad) · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.

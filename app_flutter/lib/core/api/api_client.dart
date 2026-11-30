@@ -166,6 +166,25 @@ class ApiClient {
     }
   }
 
+  /// GET que devuelve el cuerpo como texto, sin interpretarlo (un CSV).
+  Future<String> getText(String path, {Map<String, Object?>? query}) async {
+    try {
+      final response = await dio.get<String>(
+        path.replaceFirst(RegExp('^/+'), ''),
+        queryParameters: query,
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: {'Accept': 'text/csv, application/json'},
+        ),
+      );
+      return response.data ?? '';
+    } on DioException catch (e) {
+      final error = e.error;
+      if (error is ProblemDetails) throw error;
+      throw ProblemDetails.unavailable();
+    }
+  }
+
   Future<Object?> get(
     String path, {
     Map<String, Object?>? query,

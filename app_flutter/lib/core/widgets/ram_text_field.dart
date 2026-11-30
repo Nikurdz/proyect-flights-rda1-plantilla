@@ -27,6 +27,7 @@ class RamTextField extends StatelessWidget {
     this.fieldKey,
     this.enabled = true,
     this.autofocus = false,
+    this.focusNode,
     super.key,
   });
 
@@ -51,6 +52,7 @@ class RamTextField extends StatelessWidget {
   final Key? fieldKey;
   final bool enabled;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,7 @@ class RamTextField extends StatelessWidget {
           textCapitalization: textCapitalization,
           enabled: enabled,
           autofocus: autofocus,
+          focusNode: focusNode,
           style: text.bodyMedium,
           decoration: InputDecoration(
             hintText: hint,

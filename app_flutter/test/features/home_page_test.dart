@@ -101,10 +101,10 @@ void main() {
   ) async {
     await _pump(tester, token: makeJwt(roles: ['CUSTOMER', 'ADMIN']));
     GoRouter.of(tester.element(find.byType(Scaffold).first))
-        .go('/admin/dashboard');
+        .go('/admin/usuarios');
     await tester.pumpAndSettle();
     expect(find.text('En migración'), findsOneWidget);
-    expect(find.textContaining('AdminDashboardPage'), findsOneWidget);
+    expect(find.textContaining('AdminUsersPage'), findsOneWidget);
   });
 
   testWidgets('una ruta desconocida muestra el 404', (tester) async {
