@@ -10,7 +10,7 @@
 
 - **No es la fuente del esquema.** El esquema real sale de las entidades TypeORM: `synchronize` en desarrollo y migraciones en producción (`src/modules/vuelos/migrations/`).
 - Úsalo para ojear tablas; puede ir por detrás de las entidades. El modelo al día es `src/modules/vuelos/docs/MODELO-DE-DATOS.md` (generado con `npm run docs:modelo`).
-- Base de producción: Aiven. Local: Postgres de `docker-compose.yml`.
+- Base de producción: Azure Database for PostgreSQL (brazilsouth). Local: Postgres de `docker-compose.yml`.
 
 ## Más a fondo
 
