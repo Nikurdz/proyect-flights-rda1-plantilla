@@ -2,7 +2,7 @@
 
 Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F0 (fundaciones).** Están hechos el núcleo (`lib/core/`), el router con las 31 rutas, el tema, el kit de UI, el login y una home que crea una sesión de invitado y lista los aeropuertos (`GET /localidades`). Las demás pantallas muestran «En migración» con el nombre de la página de React que les corresponde. React sigue en producción hasta alcanzar la paridad.
+**Estado: F1 (viajero: búsqueda → compra).** Además de F0 (núcleo, router de 31 rutas, tema, kit de UI, login) están hechas `/` (buscador), `/resultados`, `/checkout/:offerId` (pasajeros, asientos, facturación, condiciones y pago simulado), `/confirmacion/:orderNumber` (pase de abordar, QR por pasajero e impresión en PDF), `/recuperar-orden` y `/verificar/:codigo`. Las demás pantallas muestran «En migración». React sigue en producción hasta alcanzar la paridad.
 
 ## Requisitos
 
@@ -34,7 +34,7 @@ En desarrollo no hace falta tocar `CORS_ORIGINS`: fuera de producción la API ac
 |----------|-------------|-----|
 | `API_URL` | `http://localhost:3000/api/v1` | Base de la API. Un valor vacío cuenta como no definido. Emulador Android: `http://10.0.2.2:3000/api/v1`. |
 | `SHOW_TEST_CARDS` | `false` | Muestra las tarjetas de prueba del pago simulado (F1). |
-| `PUBLIC_WEB_URL` | vacío | Origen público del sitio, para construir enlaces (`/verificar/<código>`). |
+| `PUBLIC_WEB_URL` | vacío | Origen público del sitio, para el enlace del QR (`/verificar/<código>`). En web, si falta, se usa el origen del navegador; en Android/Windows sin él el QR lleva el código firmado tal cual. |
 
 El `http` en claro solo funciona en builds **debug** de Android (`android/app/src/debug/.../network_security_config.xml`, solo `10.0.2.2`, `10.0.3.2`, `localhost`, `127.0.0.1`); release exige https.
 
@@ -120,4 +120,4 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 
 ## Pendiente (siguientes fases)
 
-F1 búsqueda y compra · F2 cuenta · F3 experiencias y contenido legal · F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
+F2 cuenta · F3 experiencias y contenido legal · F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.

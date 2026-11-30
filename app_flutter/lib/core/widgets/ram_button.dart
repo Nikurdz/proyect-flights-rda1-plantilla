@@ -27,6 +27,7 @@ class RamButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = false,
+    this.focusNode,
     super.key,
   });
 
@@ -38,6 +39,9 @@ class RamButton extends StatelessWidget {
 
   /// Ocupa todo el ancho disponible.
   final bool expand;
+
+  /// Para llevar el foco al botón desde fuera.
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +121,7 @@ class RamButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       child: TextButton(
+        focusNode: focusNode,
         style: style,
         onPressed: enabled ? onPressed : null,
         child: child,

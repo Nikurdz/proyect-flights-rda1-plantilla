@@ -18,6 +18,13 @@ class RamTextField extends StatelessWidget {
     this.autofillHints,
     this.inputFormatters,
     this.onSubmitted,
+    this.onChanged,
+    this.onEditingComplete,
+    this.prefixIcon,
+    this.suffix,
+    this.maxLength,
+    this.textCapitalization = TextCapitalization.none,
+    this.fieldKey,
     this.enabled = true,
     this.autofocus = false,
     super.key,
@@ -35,6 +42,13 @@ class RamTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onEditingComplete;
+  final Widget? prefixIcon;
+  final Widget? suffix;
+  final int? maxLength;
+  final TextCapitalization textCapitalization;
+  final Key? fieldKey;
   final bool enabled;
   final bool autofocus;
 
@@ -49,6 +63,7 @@ class RamTextField extends StatelessWidget {
         Text(label, style: text.labelLarge),
         const SizedBox(height: 6),
         TextFormField(
+          key: fieldKey,
           controller: controller,
           validator: validator,
           obscureText: obscureText,
@@ -57,10 +72,21 @@ class RamTextField extends StatelessWidget {
           autofillHints: autofillHints,
           inputFormatters: inputFormatters,
           onFieldSubmitted: onSubmitted,
+          onChanged: onChanged,
+          onEditingComplete: onEditingComplete,
+          maxLength: maxLength,
+          textCapitalization: textCapitalization,
           enabled: enabled,
           autofocus: autofocus,
           style: text.bodyMedium,
-          decoration: InputDecoration(hintText: hint, errorText: errorText),
+          decoration: InputDecoration(
+            hintText: hint,
+            errorText: errorText,
+            errorMaxLines: 3,
+            counterText: '',
+            prefixIcon: prefixIcon,
+            suffixIcon: suffix,
+          ),
         ),
         if (helper != null) ...[
           const SizedBox(height: 6),

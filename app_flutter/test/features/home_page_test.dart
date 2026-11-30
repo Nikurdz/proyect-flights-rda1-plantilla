@@ -10,26 +10,7 @@ import 'package:ram_alliance_app/core/time/ecuador_time.dart';
 
 import '../support/fakes.dart';
 
-const _airports = [
-  {
-    'iata': 'UIO',
-    'ciudad': 'Quito',
-    'nombre': 'Mariscal Sucre',
-    'pais': 'EC',
-    'paisNombre': 'Ecuador',
-    'zonaHoraria': 'America/Guayaquil',
-  },
-  {
-    'iata': 'LOH',
-    'ciudad': 'Loja',
-    'nombre': 'Camilo Ponce Enríquez',
-    'pais': 'EC',
-    'paisNombre': 'Ecuador',
-    'zonaHoraria': 'America/Guayaquil',
-  },
-];
-
-ResponseBody _api(RequestOptions o, {bool failAirports = false}) {
+ResponseBody _api(RequestOptions o) {
   if (o.path.endsWith('auth/invitado')) {
     return jsonResponse({
       'accessToken': makeJwt(kind: 'guest', sub: 'guest:1'),
@@ -37,30 +18,20 @@ ResponseBody _api(RequestOptions o, {bool failAirports = false}) {
       'expiresIn': 3600,
     });
   }
-  if (o.path.endsWith('localidades')) {
-    if (failAirports) {
-      return jsonResponse(
-        {'code': 'SERVICE_UNAVAILABLE', 'title': 'Servicio no disponible'},
-        status: 503,
-        contentType: 'application/problem+json',
-        headers: {'x-correlation-id': 'corr-xyz'},
-      );
-    }
-    return jsonResponse(_airports);
-  }
+  if (o.path.endsWith('localidades')) return jsonResponse(const <Object>[]);
   return jsonResponse({}, status: 404);
 }
 
 Future<(ProviderContainer, FakeAdapter)> _pump(
   WidgetTester tester, {
-  bool failAirports = false,
   String? token,
+  Size size = const Size(1280, 900),
 }) async {
-  tester.view.physicalSize = const Size(1280, 900);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final adapter = FakeAdapter((o) => _api(o, failAirports: failAirports));
+  final adapter = FakeAdapter(_api);
   final container = ProviderContainer(
     overrides: [
       initialTokenProvider.overrideWithValue(token),
@@ -86,47 +57,31 @@ void main() {
     await loadAppFont();
   });
 
-  testWidgets('sin sesión crea un invitado y lista los aeropuertos', (
+  testWidgets('la home es el buscador y no crea sesión de invitado', (
     tester,
   ) async {
     final (container, adapter) = await _pump(tester);
 
-    expect(find.text('UIO'), findsOneWidget);
-    expect(find.text('Quito'), findsOneWidget);
-    expect(find.text('LOH'), findsOneWidget);
-    expect(find.text('Loja'), findsOneWidget);
-
-    final session = container.read(sessionProvider).session;
-    expect(session?.isGuest, isTrue);
-    expect(
-      adapter.requests.map((r) => r.path),
-      containsAllInOrder(['auth/invitado', 'localidades']),
-    );
-  });
-
-  testWidgets('con sesión previa no vuelve a crear invitado', (tester) async {
-    final (_, adapter) = await _pump(
-      tester,
-      token: makeJwt(kind: 'guest', sub: 'guest:9'),
-    );
-
-    expect(find.text('UIO'), findsOneWidget);
+    expect(find.text('¿A dónde viajas?'), findsOneWidget);
+    expect(find.text('Buscar vuelos'), findsWidgets);
+    expect(find.text('Rutas frecuentes'), findsOneWidget);
+    expect(find.text('Quito a Guayaquil'), findsOneWidget);
+    expect(find.text('Solo vuelos directos'), findsOneWidget);
+    // El catálogo es público: buscar no necesita sesión.
+    expect(container.read(sessionProvider).session, isNull);
     expect(
       adapter.requests.map((r) => r.path),
       isNot(contains('auth/invitado')),
     );
-    expect(adapter.requests.first.headers['Authorization'], isNotNull);
   });
 
-  testWidgets('si la API falla muestra el error y el código de soporte', (
-    tester,
-  ) async {
-    await _pump(tester, failAirports: true);
-
-    expect(find.textContaining('El servicio no responde'), findsOneWidget);
-    expect(find.textContaining('corr-xyz'), findsOneWidget);
-    expect(find.text('Reintentar'), findsOneWidget);
-    expect(find.text('UIO'), findsNothing);
+  testWidgets('una ruta frecuente llena el buscador', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.text('Quito a Guayaquil'));
+    await tester.pumpAndSettle();
+    // Sin catálogo cargado se ve el código en lugar de la ciudad.
+    expect(find.text('UIO'), findsOneWidget);
+    expect(find.text('GYE'), findsOneWidget);
   });
 
   testWidgets('el router aplica las guardas: /mis-ordenes pide login', (
@@ -145,10 +100,11 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
-    GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/resultados');
+    GoRouter.of(tester.element(find.byType(Scaffold).first))
+        .go('/experiencias');
     await tester.pumpAndSettle();
     expect(find.text('En migración'), findsOneWidget);
-    expect(find.textContaining('ResultsPage'), findsOneWidget);
+    expect(find.textContaining('ExperiencesPage'), findsOneWidget);
   });
 
   testWidgets('una ruta desconocida muestra el 404', (tester) async {

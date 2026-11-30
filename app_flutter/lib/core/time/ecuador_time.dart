@@ -108,3 +108,35 @@ String ecuadorLocalToIso(String value) {
 /// Instante ISO al formato `datetime-local`, en hora de Ecuador.
 String isoToEcuadorLocal(String iso) =>
     DateFormat("yyyy-MM-dd'T'HH:mm").format(_wall(iso, systemTimeZone));
+
+/// "2026-10-15T13:00:00Z" -> "08:00" (hora de Ecuador por defecto).
+String formatTime(String iso, [String zone = systemTimeZone]) {
+  try {
+    return DateFormat('HH:mm', _locale).format(_wall(iso, zone));
+  } on Object {
+    return iso.length >= 16 ? iso.substring(11, 16) : '--:--';
+  }
+}
+
+/// "2026-10-15T13:00:00Z" -> "jue, 15 oct" (día corto con día de la semana).
+String formatWeekdayDate(String iso, [String zone = systemTimeZone]) {
+  try {
+    return DateFormat(
+      'EEE, d MMM',
+      _locale,
+    ).format(_wall(iso, zone)).replaceAll('.', '');
+  } on Object {
+    return iso.length >= 10 ? iso.substring(0, 10) : iso;
+  }
+}
+
+/// Día de la semana y día/mes de un día AAAA-MM-DD (sin zona), para las tiras
+/// de fechas.
+({String weekday, String dayMonth}) describeDay(String day) {
+  final p = day.split('-').map(int.parse).toList();
+  final date = DateTime(p[0], p[1], p[2]);
+  return (
+    weekday: DateFormat('EEE', _locale).format(date).replaceAll('.', ''),
+    dayMonth: DateFormat('d MMM', _locale).format(date).replaceAll('.', ''),
+  );
+}

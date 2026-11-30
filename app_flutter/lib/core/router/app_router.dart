@@ -7,14 +7,30 @@ import 'package:ram_alliance_app/core/router/guards.dart';
 import 'package:ram_alliance_app/core/widgets/public_shell.dart';
 import 'package:ram_alliance_app/features/account/login_page.dart';
 import 'package:ram_alliance_app/features/admin/admin_shell.dart';
+import 'package:ram_alliance_app/features/checkout/presentation/checkout_page.dart';
 import 'package:ram_alliance_app/features/home/home_page.dart';
+import 'package:ram_alliance_app/features/orders/presentation/confirmation_page.dart';
+import 'package:ram_alliance_app/features/orders/presentation/retrieve_order_page.dart';
+import 'package:ram_alliance_app/features/orders/presentation/verify_ticket_page.dart';
 import 'package:ram_alliance_app/features/placeholder/not_found_page.dart';
 import 'package:ram_alliance_app/features/placeholder/placeholder_page.dart';
+import 'package:ram_alliance_app/features/results/presentation/results_page.dart';
 
-GoRoute _todo(String path, String pageName) => GoRoute(
+/// Una ruta sin animación de transición. Las páginas devuelven un alto
+/// natural dentro del `Navigator` del shell, y mientras dos páginas conviven
+/// (al cambiar de ruta con una transición) el `Overlay` da a ambas las medidas
+/// de una sola: la más alta se desbordaba. Sin transición no conviven.
+GoRoute _page(
+  String path,
+  Widget Function(BuildContext context, GoRouterState state) build,
+) => GoRoute(
   path: path,
-  builder: (context, state) => PlaceholderPage(name: pageName),
+  pageBuilder: (context, state) =>
+      NoTransitionPage<void>(key: state.pageKey, child: build(context, state)),
 );
+
+GoRoute _todo(String path, String pageName) =>
+    _page(path, (context, state) => PlaceholderPage(name: pageName));
 
 /// Construye el router con las mismas rutas que `frontend/src/routes/index.tsx`
 /// (los QR ya emitidos apuntan a `/verificar/:codigo`).
@@ -38,24 +54,46 @@ GoRouter buildRouter({
         builder: (context, state, child) =>
             PublicShell(location: state.uri.path, child: child),
         routes: [
-          GoRoute(path: '/', builder: (context, state) => const HomePage()),
-          _todo('/resultados', 'ResultsPage'),
-          _todo('/checkout/:offerId', 'CheckoutPage'),
-          _todo('/confirmacion/:orderNumber', 'ConfirmationPage'),
-          _todo('/recuperar-orden', 'RetrieveOrderPage'),
+          _page(
+            '/',
+            (context, state) => HomePage(query: state.uri.queryParameters),
+          ),
+          _page(
+            '/resultados',
+            (context, state) => ResultsPage(query: state.uri.queryParameters),
+          ),
+          _page(
+            '/checkout/:offerId',
+            (context, state) =>
+                CheckoutPage(offerId: state.pathParameters['offerId']!),
+          ),
+          _page(
+            '/confirmacion/:orderNumber',
+            (context, state) => ConfirmationPage(
+              orderNumber: state.pathParameters['orderNumber']!,
+            ),
+          ),
+          _page(
+            '/recuperar-orden',
+            (context, state) => const RetrieveOrderPage(),
+          ),
           _todo('/experiencias', 'ExperiencesPage'),
           _todo('/experiencias/:id', 'ExperienceDetailPage'),
           _todo('/mis-experiencias', 'MyExperiencesPage'),
-          GoRoute(
-            path: '/login',
-            builder: (context, state) =>
+          _page(
+            '/login',
+            (context, state) =>
                 LoginPage(next: state.uri.queryParameters['next']),
           ),
           _todo('/registro', 'RegisterPage'),
           _todo('/verificar-correo', 'VerifyEmailPage'),
           _todo('/mis-ordenes', 'OrderHistoryPage'),
           _todo('/mi-cuenta', 'ProfilePage'),
-          _todo('/verificar/:codigo', 'VerifyTicketPage'),
+          _page(
+            '/verificar/:codigo',
+            (context, state) =>
+                VerifyTicketPage(codigo: state.pathParameters['codigo']!),
+          ),
           _todo('/transparencia', 'TransparencyPage'),
           _todo('/condiciones-transporte', 'TransportConditionsPage'),
           _todo('/terminos', 'TermsPage'),
