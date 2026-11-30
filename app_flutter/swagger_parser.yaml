@@ -1,0 +1,14 @@
+﻿# Cliente generado desde el contrato del sistema completo (GENERADO desde la API; no se edita a mano).
+# ESTADO F0: la validacion de swagger_parser rechaza el contrato (parametros
+# Idempotency-Key / X-Device-Fingerprint duplicados, path params sin required);
+# ver README.md. Cuando el contrato valide, para usarlo: flutter pub add retrofit
+# y flutter pub add --dev retrofit_generator.
+# Regenerar: dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs
+swagger_parser:
+  schema_path: ../contracts/vuelos-ecommerce-openapi.yaml
+  output_directory: lib/core/api/generated
+  generation:
+    root_api_class_name: RamApi
+    http_client: retrofit
+    serializer: freezed
+    generate_docs: false

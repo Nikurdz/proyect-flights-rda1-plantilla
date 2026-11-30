@@ -1,0 +1,33 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ram_alliance_app/app.dart';
+import 'package:ram_alliance_app/core/auth/session_controller.dart';
+import 'package:ram_alliance_app/core/auth/token_store_factory.dart';
+import 'package:ram_alliance_app/core/theme/theme_mode_controller.dart';
+import 'package:ram_alliance_app/core/time/ecuador_time.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // URLs sin «#» en web: /verificar/:codigo y /checkout/:offerId siguen igual
+  // que en React, así los QR ya emitidos no se rompen.
+  if (kIsWeb) usePathUrlStrategy();
+
+  await initTime();
+  final tokenStore = createTokenStore();
+  final token = await tokenStore.read();
+  final prefs = await SharedPreferences.getInstance();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        tokenStoreProvider.overrideWithValue(tokenStore),
+        initialTokenProvider.overrideWithValue(token),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+      child: const RamApp(),
+    ),
+  );
+}

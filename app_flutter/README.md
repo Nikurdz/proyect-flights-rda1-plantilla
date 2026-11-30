@@ -1,0 +1,123 @@
+# RAM Alliance · app Flutter (web, Android, Windows)
+
+Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
+
+**Estado: F0 (fundaciones).** Están hechos el núcleo (`lib/core/`), el router con las 31 rutas, el tema, el kit de UI, el login y una home que crea una sesión de invitado y lista los aeropuertos (`GET /localidades`). Las demás pantallas muestran «En migración» con el nombre de la página de React que les corresponde. React sigue en producción hasta alcanzar la paridad.
+
+## Requisitos
+
+- Flutter 3.50.1 (Dart 3.14). En esta máquina: `C:\src\flutter\bin`.
+- Web: Chrome. Android: Android Studio con cmdline-tools y un emulador. Windows: Visual Studio con «Desarrollo para el escritorio con C++».
+- API local: `npm run start:dev` en la raíz del repo (puerto 3000) y `npm run seed:vuelos`.
+
+## Cómo correr
+
+```bash
+cd app_flutter
+flutter pub get
+
+# Web (puerto 5180 para no chocar con el Vite de frontend/ en 5173)
+flutter run -d chrome --web-port 5180
+
+# Windows
+flutter run -d windows
+
+# Android (emulador): el host se ve en 10.0.2.2, no en localhost
+flutter run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:3000/api/v1
+```
+
+En desarrollo no hace falta tocar `CORS_ORIGINS`: fuera de producción la API acepta cualquier origen `http://localhost:<puerto>` (`src/main.ts`). Solo el sitio publicado (Netlify) necesita estar en `CORS_ORIGINS` del Container App.
+
+### Variables de compilación (`--dart-define`)
+
+| Variable | Por defecto | Uso |
+|----------|-------------|-----|
+| `API_URL` | `http://localhost:3000/api/v1` | Base de la API. Un valor vacío cuenta como no definido. Emulador Android: `http://10.0.2.2:3000/api/v1`. |
+| `SHOW_TEST_CARDS` | `false` | Muestra las tarjetas de prueba del pago simulado (F1). |
+| `PUBLIC_WEB_URL` | vacío | Origen público del sitio, para construir enlaces (`/verificar/<código>`). |
+
+El `http` en claro solo funciona en builds **debug** de Android (`android/app/src/debug/.../network_security_config.xml`, solo `10.0.2.2`, `10.0.3.2`, `localhost`, `127.0.0.1`); release exige https.
+
+## Verificación
+
+```bash
+dart run build_runner build --delete-conflicting-outputs   # freezed + json_serializable
+dart format .                                              # CI usa --set-exit-if-changed
+flutter analyze                                            # very_good_analysis, 0 issues
+flutter test
+flutter build web --release
+```
+
+Android y Windows se compilan en CI (`.github/workflows/flutter-release.yml`).
+
+## Generación de código
+
+- **Modelos** (`lib/core/api/models/*.dart`): `freezed` + `json_serializable`. Los `*.freezed.dart` y `*.g.dart` **se versionan**; el job `flutter` de CI regenera y falla si hay diferencias (`git diff --exit-code`).
+- **Cliente de la API**: ver la decisión siguiente.
+
+### Decisión: cliente de la API escrito a mano en F0
+
+`swagger_parser` (2.4.0) está configurado en `swagger_parser.yaml` (Retrofit + Freezed, salida en `lib/core/api/generated/`), pero **no se pudo usar** con `contracts/vuelos-ecommerce-openapi.yaml`: su validación rechaza el documento por parámetros duplicados (`Idempotency-Key` y `X-Device-Fingerprint` aparecen dos veces en varias operaciones) y avisa de parámetros de ruta sin `required: true`. El contrato se genera desde Nest y no se edita a mano, así que la corrección debe hacerse en los decoradores de Swagger del backend (fuera del alcance de F0).
+
+Por ahora hay repositorios mínimos a mano (`lib/core/api/data/`: `auth/login`, `auth/invitado`, `localidades`) sobre `ApiClient`, y modelos `freezed` para sus respuestas. Cuando el contrato valide, `dart run swagger_parser` + `build_runner` generará el resto y se irán sustituyendo (el plan ya prevé repositorios a mano donde el esquema sea pobre). `lib/core/api/generated/` está excluido del análisis.
+
+## Estructura
+
+```
+lib/
+  main.dart            arranque: zona horaria, token guardado, preferencias
+  app.dart             MaterialApp.router, tema y locale es_EC
+  core/
+    config/            AppConfig (--dart-define)
+    api/               ApiClient (dio + interceptores), ProblemDetails, wake-up, data/, models/
+    auth/              Session (JWT sin verificar), SessionController, TokenStore (web: sessionStorage; Android/Windows: secure storage)
+    router/            go_router, guardas (appRedirect), las 31 rutas
+    theme/             tokens RAM claro/oscuro, ThemeData, logo, selector de tema
+    money/             Money en unidades menores enteras
+    time/              America/Guayaquil, formateo es_EC
+    widgets/           kit de UI: botón, campo, tarjeta, insignia, estados, shells adaptables
+  features/            home, account (login), admin (shell + menú), placeholder
+test/                  money, time, sesión, ApiClient/ProblemDetails, guardas, widgets (home y router)
+web/                   index.html, _redirects (SPA), favicon
+assets/fonts/          Instrument Sans (variable) + licencia OFL
+scripts/               netlify-build.sh
+```
+
+Dentro de cada feature, cuando crezca: `data/` (repositorios), `application/` (providers) y `presentation/` (pantallas).
+
+### Convenciones
+
+- Se importa `package:material_ui/material_ui.dart` (Material en Flutter 3.50), no `flutter/material.dart`.
+- Dinero: `Money` en unidades menores enteras; el string decimal de la API se convierte al entrar. Nunca `double`.
+- Tiempo: instantes en UTC; la interfaz muestra y escribe hora de Ecuador (`core/time`).
+- Errores: todo fallo de red o de la API llega como `ProblemDetails` (el `detail` en inglés del backend no se muestra; sí `message` en español y el `correlationId`).
+- Las páginas devuelven un widget de alto natural; el shell (`PublicShell`/`AdminShell`) aporta el scroll.
+- Puntos de corte: compacto < 600, medio 600-1024, ancho > 1024 (`ScreenSize`). El admin usa cajón en compacto, riel de iconos en medio y barra lateral en ancho.
+
+### Fuente
+
+Instrument Sans va empaquetada (`assets/fonts/InstrumentSans-Variable.ttf`, licencia SIL OFL), sin pedir nada por red. Fontsource solo trae `woff2` (que Flutter no carga en Android/Windows), así que se convirtió una vez a TTF con `fontTools` (subconjunto latino, eje `wght` 400-700; basta para español). Los pesos se piden con `FontVariation('wght', n)` desde `ramStyle()` en `core/theme/app_theme.dart`.
+
+## Despliegue web en Netlify (segundo sitio)
+
+El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el cambio.
+
+1. Netlify → *Add new site* → importar este repo, rama `vuelos`.
+2. **Base directory:** `app_flutter`.
+3. **Build command:** `bash scripts/netlify-build.sh` (instala Flutter porque la imagen de Netlify no lo trae y ejecuta `flutter build web --release --dart-define=API_URL=...`).
+4. **Publish directory:** `app_flutter/build/web`.
+5. Variables del sitio: `API_URL=https://<fqdn>/api/v1` (obligatoria), opcionales `FLUTTER_VERSION`, `PUBLIC_WEB_URL`, `SHOW_TEST_CARDS`.
+6. `web/_redirects` (`/*  /index.html  200`) ya hace de SPA: las URLs sin `#` (`/verificar/:codigo`, `/checkout/:offerId`) funcionan al recargar.
+7. **CORS:** añade el origen del nuevo sitio (`https://<sitio>.netlify.app`) a `CORS_ORIGINS` del Container App (ver `deploy/azure/README.md`). Android y Windows no envían `Origin`: no lo necesitan.
+
+## CI y distribución
+
+- `.github/workflows/ci.yml`, job `flutter`: `pub get`, `dart format --set-exit-if-changed`, `build_runner` + `git diff --exit-code`, `flutter analyze`, `flutter test`, `flutter build web --release`.
+- `.github/workflows/flutter-release.yml`: en push a `vuelos` con cambios en `app_flutter/**` y en tags `app-v*` construye el APK (Android), el zip de Windows y el zip web, y los sube como artefactos; con tag `app-v*` crea además un Release con los tres.
+  - Variable de repositorio `FLUTTER_API_URL` = URL de la API que se compila dentro de los binarios.
+  - Firma del APK: secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Sin ellos se firma con la clave debug y el job lo avisa. Si se pierde el keystore, los APK nuevos no se instalan sobre los anteriores. `android/app/build.gradle.kts` lee `android/key.properties` si existe (ignorado por git, igual que `*.jks`).
+  - Crear el keystore: `keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ram` y `base64 -w0 release.jks` para el secreto.
+
+## Pendiente (siguientes fases)
+
+F1 búsqueda y compra · F2 cuenta · F3 experiencias y contenido legal · F4-F5 admin · F6 endurecimiento y cambio del sitio principal. Detalle en el plan.
