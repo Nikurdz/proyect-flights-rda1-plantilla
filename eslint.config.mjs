@@ -11,6 +11,7 @@ export default tseslint.config(
       'node_modules/**',
       'coverage/**',
       'frontend/**',
+      'app_flutter/**', // Dart app with its own analyzer; its Node build scripts are not part of the API
       'graphify-out/**',
     ],
   },
