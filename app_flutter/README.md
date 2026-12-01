@@ -159,7 +159,8 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
 4. **Publish directory:** `app_flutter/build/web`.
 5. Variables del sitio: `API_URL=https://<fqdn>/api/v1` (obligatoria), opcionales `FLUTTER_VERSION`, `PUBLIC_WEB_URL`, `SHOW_TEST_CARDS`.
 6. `web/_redirects` (`/*  /index.html  200`) ya hace de SPA: las URLs sin `#` (`/verificar/:codigo`, `/checkout/:offerId`) funcionan al recargar.
-7. **CORS:** añade el origen del nuevo sitio (`https://<sitio>.netlify.app`) a `CORS_ORIGINS` del Container App (ver `deploy/azure/README.md`). Android y Windows no envían `Origin`: no lo necesitan.
+7. **CORS:** añade el origen del nuevo sitio (`https://<sitio>.netlify.app`) a `CORS_ORIGINS` del Container App con `az containerapp update -g rg-ram-alliance -n vuelos-api --set-env-vars "CORS_ORIGINS=<origen-react>,<origen-nuevo>"` (`desplegar.sh` solo cambia la imagen). Hecho el 2026-11-30 para `https://ram-alliance-flutter.netlify.app`.
+8. **Acceso:** si Netlify crea el sitio con *Team protection* (privado), desactívala en *Site configuration → Access & security → Visitor access* para que sea público. Android y Windows no envían `Origin`: no lo necesitan.
 
 ## CI y distribución
 
