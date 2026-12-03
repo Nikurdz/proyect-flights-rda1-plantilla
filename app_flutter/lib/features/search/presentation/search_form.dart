@@ -243,9 +243,8 @@ class _SearchFormState extends State<SearchForm> {
     );
     final inboundField = RamDateField(
       label: 'Vuelta',
-      value: roundTrip ? _inbound : '',
+      value: _inbound,
       min: _outbound.isEmpty ? _today : _outbound,
-      enabled: roundTrip,
       errorText: _dateError != null && roundTrip ? _dateError : null,
       fieldKey: const ValueKey('search-inbound'),
       onChanged: (v) => setState(() => _inbound = v),
@@ -308,8 +307,10 @@ class _SearchFormState extends State<SearchForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(child: outboundField),
-                        const SizedBox(width: 12),
-                        Expanded(child: inboundField),
+                        if (roundTrip) ...[
+                          const SizedBox(width: 12),
+                          Expanded(child: inboundField),
+                        ],
                         const SizedBox(width: 12),
                         Expanded(
                           child: Padding(
@@ -332,15 +333,19 @@ class _SearchFormState extends State<SearchForm> {
                     // lado a lado el día queda cortado.
                     if (MediaQuery.sizeOf(context).width < 420) ...[
                       outboundField,
-                      const SizedBox(height: 14),
-                      inboundField,
+                      if (roundTrip) ...[
+                        const SizedBox(height: 14),
+                        inboundField,
+                      ],
                     ] else
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(child: outboundField),
-                          const SizedBox(width: 12),
-                          Expanded(child: inboundField),
+                          if (roundTrip) ...[
+                            const SizedBox(width: 12),
+                            Expanded(child: inboundField),
+                          ],
                         ],
                       ),
                     const SizedBox(height: 18),
