@@ -183,7 +183,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ className = '', defaults, 
           <PassengerSelector counts={passengers} onChange={(next) => setPassengers(next)} />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6">
+        <div className={`grid grid-cols-1 gap-3 md:col-span-6 ${roundTrip ? 'sm:grid-cols-2' : ''}`}>
           <div className="min-w-0">
             <label htmlFor="search-outbound" className="mb-1.5 block text-sm font-medium text-ink">
               Ida
@@ -205,22 +205,23 @@ export const SearchBar: React.FC<SearchBarProps> = ({ className = '', defaults, 
             />
           </div>
 
-          <div className="min-w-0">
-            <label htmlFor="search-inbound" className="mb-1.5 block text-sm font-medium text-ink">
-              Vuelta
-            </label>
-            <input
-              id="search-inbound"
-              aria-invalid={Boolean(dateError) && roundTrip}
-              aria-describedby={dateError ? 'search-date-error' : undefined}
-              type="date"
-              min={outbound || today}
-              disabled={!roundTrip}
-              value={roundTrip ? inbound : ''}
-              onChange={(e) => setInbound(e.target.value)}
-              className={`${dateInput} ${dateError && roundTrip ? 'border-danger' : 'border-line-strong hover:border-ink/50'}`}
-            />
-          </div>
+          {roundTrip && (
+            <div className="min-w-0">
+              <label htmlFor="search-inbound" className="mb-1.5 block text-sm font-medium text-ink">
+                Vuelta
+              </label>
+              <input
+                id="search-inbound"
+                aria-invalid={Boolean(dateError)}
+                aria-describedby={dateError ? 'search-date-error' : undefined}
+                type="date"
+                min={outbound || today}
+                value={inbound}
+                onChange={(e) => setInbound(e.target.value)}
+                className={`${dateInput} ${dateError ? 'border-danger' : 'border-line-strong hover:border-ink/50'}`}
+              />
+            </div>
+          )}
         </div>
 
         <div className="md:col-span-6">
