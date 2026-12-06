@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ram_alliance_app/core/api/models/oferta.dart';
 import 'package:ram_alliance_app/core/api/models/orden.dart';
+import 'package:ram_alliance_app/core/router/back_navigation.dart';
 import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 import 'package:ram_alliance_app/core/widgets/money_text.dart';
@@ -35,7 +36,8 @@ class CheckoutPage extends ConsumerStatefulWidget {
   ConsumerState<CheckoutPage> createState() => _CheckoutPageState();
 }
 
-class _CheckoutPageState extends ConsumerState<CheckoutPage> {
+class _CheckoutPageState extends ConsumerState<CheckoutPage>
+    with WidgetsBindingObserver {
   final _barAction = ValueNotifier<BarAction?>(null);
   final _overlay = OverlayPortalController();
   final GlobalKey _headingKey = GlobalKey();
@@ -44,6 +46,55 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   CheckoutStep _step = CheckoutStep.pasajeros;
   Titular? _titular;
   var _expired = false;
+
+  /// Si la barra fija debe verse, y si ya hay un cambio pendiente de aplicar.
+  var _wantBar = false;
+  var _barSyncQueued = false;
+
+  /// El teclado está abierto. Se mira en la vista y no en `MediaQuery`: el
+  /// `Scaffold` del shell ya descuenta el teclado del `MediaQuery` del cuerpo.
+  var _keyboardOpen = false;
+
+  late final CheckoutLeaveRegistry _leaveRegistry;
+  late final Future<void> Function() _leave;
+
+  @override
+  void initState() {
+    super.initState();
+    // El atrás de Android sale por el mismo camino que «Volver a resultados».
+    _leaveRegistry = ref.read(checkoutLeaveRegistryProvider);
+    _leave = () => _backToResults(
+      _current ?? ref.read(ofertaProvider(widget.offerId)).value,
+    );
+    _leaveRegistry.handler = _leave;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeMetrics() {
+    final open = View.of(context).viewInsets.bottom > 0;
+    if (open != _keyboardOpen) setState(() => _keyboardOpen = open);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_leaveRegistry.handler == _leave) _leaveRegistry.handler = null;
+    super.dispose();
+  }
+
+  /// Muestra u oculta la barra solo cuando cambia lo que se quiere, no en cada
+  /// fotograma (con el teclado abierto `build` corre muchas veces).
+  void _syncBar() {
+    if (_barSyncQueued) return;
+    _barSyncQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _barSyncQueued = false;
+      if (!mounted) return;
+      if (_wantBar && !_overlay.isShowing) _overlay.show();
+      if (!_wantBar && _overlay.isShowing) _overlay.hide();
+    });
+  }
 
   void _goTo(CheckoutStep step) {
     setState(() => _step = step);
@@ -130,13 +181,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final stepIndex = checkoutSteps.indexWhere((s) => s.id == _step);
     final stepInfo = checkoutSteps[stepIndex];
 
-    // La barra fija solo existe con una oferta lista y sin pantalla ancha.
+    // La barra fija solo existe con una oferta lista y sin pantalla ancha, y se
+    // esconde con el teclado abierto: encima de él tapa el campo que se escribe.
     final needBar = ready && !desktop;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (needBar && !_overlay.isShowing) _overlay.show();
-      if (!needBar && _overlay.isShowing) _overlay.hide();
-    });
+    _wantBar = needBar && !_keyboardOpen;
+    if (_wantBar != _overlay.isShowing) _syncBar();
 
     Widget stepBody(OfertaView o) => switch (_step) {
       CheckoutStep.pasajeros => PassengerForm(

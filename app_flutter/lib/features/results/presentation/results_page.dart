@@ -9,6 +9,7 @@ import 'package:ram_alliance_app/core/theme/ram_tokens.dart';
 import 'package:ram_alliance_app/core/time/day_math.dart';
 import 'package:ram_alliance_app/core/time/ecuador_time.dart';
 import 'package:ram_alliance_app/core/util/uuid.dart';
+import 'package:ram_alliance_app/core/widgets/brand_loader.dart';
 import 'package:ram_alliance_app/core/widgets/breakpoints.dart';
 import 'package:ram_alliance_app/core/widgets/page_header.dart';
 import 'package:ram_alliance_app/core/widgets/problem_alert.dart';
@@ -117,6 +118,9 @@ class _ResultsPageState extends ConsumerState<ResultsPage> {
       _creating = true;
       _offerError = null;
     });
+    // Crear la oferta puede tardar unos segundos (el servidor despierta): un
+    // cargador a pantalla completa, porque la lista queda fuera de vista.
+    final loader = showBrandLoader(context);
     try {
       // Comprar necesita sesión: la de un cliente o, si no hay, una de invitado.
       await ensureSession(ref);
@@ -127,8 +131,10 @@ class _ResultsPageState extends ConsumerState<ResultsPage> {
             passengers: _params.passengers,
             idempotencyKey: generateUuid(),
           );
+      loader.close();
       if (mounted) context.go('/checkout/${oferta.ofertaId}');
     } on Object catch (error) {
+      loader.close();
       if (!mounted) return;
       if (error is ProblemDetails &&
           error.status == 409 &&

@@ -77,6 +77,8 @@ class _PublicShellState extends ConsumerState<PublicShell> {
         context.screenSize == ScreenSize.wide &&
         MediaQuery.sizeOf(context).width / textScale >= 1100;
     final items = _navItems(isCustomer: isCustomer);
+    // Se lee aquí, sobre el `Scaffold`: dentro del cuerpo ya se descuenta.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     return Scaffold(
       endDrawer: inline
@@ -99,36 +101,42 @@ class _PublicShellState extends ConsumerState<PublicShell> {
             const WakeUpBanner(),
             Expanded(
               child: LayoutBuilder(
-                builder: (context, box) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: box.maxHeight),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: (box.maxHeight - 120).clamp(0, 4000),
-                          ),
-                          child: FocusTraversalOrder(
-                            order: const NumericFocusOrder(2),
-                            child: Focus(
-                              focusNode: _content,
-                              skipTraversal: true,
-                              child: child,
+                builder: (context, box) {
+                  // Con el teclado abierto el `Scaffold` encoge el cuerpo; los
+                  // mínimos se calculan con el alto sin teclado para que el
+                  // contenido no se recoloque en cada fotograma de la animación.
+                  final fullHeight = box.maxHeight + keyboard;
+                  return SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: fullHeight),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: (fullHeight - 120).clamp(0, 4000),
+                            ),
+                            child: FocusTraversalOrder(
+                              order: const NumericFocusOrder(2),
+                              child: Focus(
+                                focusNode: _content,
+                                skipTraversal: true,
+                                child: child,
+                              ),
                             ),
                           ),
-                        ),
-                        FocusTraversalOrder(
-                          order: const NumericFocusOrder(3),
-                          child: ColoredBox(
-                            color: t.surface,
-                            child: const _Footer(),
+                          FocusTraversalOrder(
+                            order: const NumericFocusOrder(3),
+                            child: ColoredBox(
+                              color: t.surface,
+                              child: const _Footer(),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],

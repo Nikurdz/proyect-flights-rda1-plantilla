@@ -32,7 +32,12 @@
     screen, and it is up to the app to keep its own content out of the way,
     which is what `SafeArea` is for.
   -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!--
+    `interactive-widget=resizes-content`: en iPhone Safari el teclado reduce el
+    área de la página (en vez de taparla o desplazarla), y Flutter recibe el
+    cambio como `viewInsets`. Sin `maximum-scale`: no se bloquea el zoom.
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">

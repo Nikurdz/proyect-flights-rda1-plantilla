@@ -4,7 +4,12 @@
     <application
         android:label="RAM Alliance"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="false">
+        <!-- Predictive back (default on when targeting Android 16) lets the
+             system close the app whenever the root Navigator cannot pop, which
+             it never can here (go_router `go` keeps one page per shell). Off,
+             every back reaches lib/core/router/back_navigation.dart. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

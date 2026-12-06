@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ram_alliance_app/core/auth/session.dart';
 import 'package:ram_alliance_app/core/auth/session_controller.dart';
+import 'package:ram_alliance_app/core/router/back_navigation.dart';
 import 'package:ram_alliance_app/core/router/guards.dart';
 import 'package:ram_alliance_app/core/widgets/public_shell.dart';
 import 'package:ram_alliance_app/features/account/login_page.dart';
@@ -58,7 +59,9 @@ GoRouter buildRouter({
   required Listenable refresh,
   String initialLocation = '/',
 }) {
-  return GoRouter(
+  final publicNavigator = GlobalKey<NavigatorState>(debugLabel: 'public-shell');
+  final adminNavigator = GlobalKey<NavigatorState>(debugLabel: 'admin-shell');
+  final router = GoRouter(
     initialLocation: initialLocation,
     refreshListenable: refresh,
     redirect: (context, state) =>
@@ -67,6 +70,7 @@ GoRouter buildRouter({
         PublicShell(location: state.uri.path, child: const NotFoundPage()),
     routes: [
       ShellRoute(
+        navigatorKey: publicNavigator,
         builder: (context, state, child) =>
             PublicShell(location: state.uri.path, child: child),
         routes: [
@@ -133,6 +137,7 @@ GoRouter buildRouter({
         ],
       ),
       ShellRoute(
+        navigatorKey: adminNavigator,
         builder: (context, state, child) =>
             AdminShell(location: state.uri.path, child: child),
         routes: [
@@ -177,6 +182,9 @@ GoRouter buildRouter({
       ),
     ],
   );
+  // El atrás de Android mira si hay un menú o un diálogo abierto en ellos.
+  shellNavigatorKeys[router] = [publicNavigator, adminNavigator];
+  return router;
 }
 
 /// Router de la app, atado a la sesión: al iniciar o cerrar sesión se vuelven
