@@ -1,12 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
-import { Armchair, X } from 'lucide-react';
+import { AlertTriangle, Armchair, X } from 'lucide-react';
 import { useMapaAsientos } from '../../api/endpoints/offers';
 import { ProblemAlert } from '../../components/common/ProblemAlert';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Tabs } from '../../components/ui/Tabs';
-import { nextWithoutSeat, toggleSeat, type SeatSelections } from '../../lib/seats';
+import { dropUnavailable, nextWithoutSeat, toggleSeat, unavailableSeatsNotice, type SeatSelections } from '../../lib/seats';
 import type { OfertaViewDto } from '../../api/types';
 import { SeatLegend, SeatMap, type SeatPick } from './SeatMap';
 
@@ -39,6 +39,22 @@ const LegSeats: React.FC<LegSeatsProps> = ({ oferta, leg, passengers, value, onC
   const [activeId, setActiveId] = useState(passengers[0]?.id);
   const { data: map, isLoading, error, refetch } = useMapaAsientos(oferta.ofertaId, leg.itinerarioId);
 
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // The map refreshes on its own: a seat picked here may be taken meanwhile. Read the latest picks
+  // through a ref so the effect runs only when a new map arrives.
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
+  useEffect(() => {
+    if (!map) return;
+    const { selections, removed } = dropUnavailable(latest.current.value, leg.itinerarioId, map);
+    if (removed.length === 0) return;
+    latest.current.onChange(selections);
+    setNotice(unavailableSeatsNotice(removed));
+  }, [map, leg.itinerarioId]);
+
   const ids = passengers.map((p) => p.id);
   const active = passengers.find((p) => p.id === activeId) ?? passengers[0];
 
@@ -54,6 +70,7 @@ const LegSeats: React.FC<LegSeatsProps> = ({ oferta, leg, passengers, value, onC
   const select = (seat: string) => {
     const next = toggleSeat(value, active.id, leg.itinerarioId, seat);
     if (next === value) return;
+    setNotice(null);
     onChange(next);
     // After choosing (not clearing) move on to whoever still needs a seat on this leg.
     if (next[active.id]?.[leg.itinerarioId] === seat) {
@@ -95,7 +112,18 @@ const LegSeats: React.FC<LegSeatsProps> = ({ oferta, leg, passengers, value, onC
         })}
       </div>
 
-      {error != null ? (
+      {notice && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft p-3 text-small text-ink">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <p className="flex-1">{notice}</p>
+          <button type="button" onClick={() => setNotice(null)} className="-my-1 -mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center text-muted hover:text-ink sm:min-h-[32px] sm:min-w-[32px]" aria-label="Cerrar aviso">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* A failed background refresh keeps the last good map; the error shows only when there is none. */}
+      {!map && error != null ? (
         <ProblemAlert error={error} title="No pudimos cargar el mapa de asientos" onRetry={() => refetch()} />
       ) : isLoading || !map ? (
         <div role="status" aria-busy="true" aria-label="Cargando">

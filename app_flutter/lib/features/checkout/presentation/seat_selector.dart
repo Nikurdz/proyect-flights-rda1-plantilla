@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +14,9 @@ import 'package:ram_alliance_app/core/widgets/skeleton.dart';
 import 'package:ram_alliance_app/features/checkout/application/checkout_providers.dart';
 import 'package:ram_alliance_app/features/checkout/domain/seats.dart';
 import 'package:ram_alliance_app/features/checkout/presentation/seat_map.dart';
+
+/// Cada cuánto se refresca el mapa de asientos mientras la app está a la vista.
+const seatMapRefresh = Duration(seconds: 5);
 
 /// Un pasajero que ocupa asiento.
 class SeatPassenger {
@@ -166,6 +172,41 @@ class _LegSeats extends ConsumerStatefulWidget {
 
 class _LegSeatsState extends ConsumerState<_LegSeats> {
   String? _activeId;
+  Timer? _timer;
+
+  /// Aviso de asientos que dejaron de estar disponibles; se cierra a mano o al
+  /// elegir de nuevo.
+  String? _notice;
+
+  late final ({String ofertaId, String trayectoId}) _args = (
+    ofertaId: widget.oferta.ofertaId,
+    trayectoId: widget.leg.itinerarioId,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(seatMapRefresh, (_) {
+      // No se refresca con la app en segundo plano.
+      final state = SchedulerBinding.instance.lifecycleState;
+      if (state == null || state == AppLifecycleState.resumed) {
+        ref.invalidate(mapaAsientosProvider(_args));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _onMap(MapaAsientos map) {
+    final out = dropUnavailable(widget.value, widget.leg.itinerarioId, map);
+    if (out.removed.isEmpty) return;
+    widget.onChanged(out.selections);
+    setState(() => _notice = unavailableSeatsNotice(out.removed));
+  }
 
   String get _active {
     final ids = widget.passengers.map((p) => p.id);
@@ -176,6 +217,7 @@ class _LegSeatsState extends ConsumerState<_LegSeats> {
     final legId = widget.leg.itinerarioId;
     final next = toggleSeat(widget.value, _active, legId, seat);
     if (identical(next, widget.value)) return;
+    _notice = null;
     widget.onChanged(next);
     // Tras elegir (no tras quitar) se pasa a quien aún no tiene asiento.
     if (next[_active]?[legId] == seat) {
@@ -203,11 +245,13 @@ class _LegSeatsState extends ConsumerState<_LegSeats> {
     final t = context.ram;
     final text = Theme.of(context).textTheme;
     final leg = widget.leg;
-    final args = (
-      ofertaId: widget.oferta.ofertaId,
-      trayectoId: leg.itinerarioId,
-    );
+    final args = _args;
+    ref.listen(mapaAsientosProvider(args), (_, next) {
+      // Solo un mapa nuevo ya cargado; el aviso de «recargando» no cuenta.
+      if (next is AsyncData<MapaAsientos>) _onMap(next.value);
+    });
     final mapa = ref.watch(mapaAsientosProvider(args));
+    final current = mapa.value;
     final active = _active;
 
     final picks = <String, SeatPick>{};
@@ -265,28 +309,102 @@ class _LegSeatsState extends ConsumerState<_LegSeats> {
           ),
         ),
         const SizedBox(height: 16),
-        mapa.when(
-          loading: () => const LoadingBlock(
-            label: 'Cargando el mapa de asientos',
-            child: Center(child: Skeleton(width: 280, height: 260, radius: 16)),
+        if (_notice != null) ...[
+          _SeatNotice(
+            message: _notice!,
+            onClose: () => setState(() => _notice = null),
           ),
-          error: (e, _) => ProblemAlert(
-            error: e,
-            title: 'No pudimos cargar el mapa de asientos',
-            onRetry: () => ref.invalidate(mapaAsientosProvider(args)),
-          ),
-          data: (map) => Column(
+          const SizedBox(height: 12),
+        ],
+        // Se pinta el último mapa bueno: un refresco que falla no lo reemplaza
+        // por el error; este solo sale si aún no hay mapa.
+        if (current != null)
+          Column(
             children: [
               // Sin desplazamiento propio: un mapa con su scroll atrapaba la
               // rueda del ratón y el dedo sobre él. Crece a su alto natural y
               // el scroll es siempre el de la página.
-              SeatMap(filas: map.filas, picks: picks, onSelect: _select),
+              SeatMap(filas: current.filas, picks: picks, onSelect: _select),
               const SizedBox(height: 16),
               const SeatLegend(),
             ],
+          )
+        else
+          mapa.when(
+            loading: () => const LoadingBlock(
+              label: 'Cargando el mapa de asientos',
+              child: Center(
+                child: Skeleton(width: 280, height: 260, radius: 16),
+              ),
+            ),
+            error: (e, _) => ProblemAlert(
+              error: e,
+              title: 'No pudimos cargar el mapa de asientos',
+              onRetry: () => ref.invalidate(mapaAsientosProvider(args)),
+            ),
+            data: (_) => const SizedBox.shrink(),
+          ),
+      ],
+    );
+  }
+}
+
+/// Aviso informativo (no es un error): un asiento elegido se ocupó.
+class _SeatNotice extends StatelessWidget {
+  const _SeatNotice({required this.message, required this.onClose});
+
+  final String message;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ram;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.warningSoft,
+          borderRadius: BorderRadius.circular(RamRadius.lg),
+          border: Border.all(color: t.warning.withValues(alpha: 0.3)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Icon(
+                  LucideIcons.triangleAlert,
+                  size: 16,
+                  color: t.warning,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(message, style: text.bodySmall),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: 'Cerrar aviso',
+                child: InkWell(
+                  onTap: onClose,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(LucideIcons.x, size: 16, color: t.muted),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

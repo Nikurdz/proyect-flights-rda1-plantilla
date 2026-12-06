@@ -34,6 +34,49 @@ SeatSelections toggleSeat(
   return next;
 }
 
+/// Quita de las elecciones de un tramo los asientos que el mapa ya no ofrece
+/// (apartados u ocupados por otro cliente). Un asiento que el mapa no
+/// menciona se conserva. Devuelve el **mismo** objeto si no se quitó nada.
+({SeatSelections selections, List<String> removed}) dropUnavailable(
+  SeatSelections selections,
+  String trayectoId,
+  MapaAsientos mapa,
+) {
+  final state = <String, SeatState>{
+    for (final row in mapa.filas)
+      for (final seat in row.seats) seat.seatNumber: seatStateOf(seat),
+  };
+  bool gone(String? seat) {
+    final s = state[seat];
+    return s == SeatState.held || s == SeatState.occupied;
+  }
+
+  final removed = <String>[];
+  final next = <String, Map<String, String>>{};
+  for (final entry in selections.entries) {
+    final seat = entry.value[trayectoId];
+    if (gone(seat)) {
+      removed.add(seat!);
+      final rest = {...entry.value}..remove(trayectoId);
+      if (rest.isNotEmpty) next[entry.key] = rest;
+    } else {
+      next[entry.key] = entry.value;
+    }
+  }
+  if (removed.isEmpty) return (selections: selections, removed: removed);
+  return (selections: next, removed: removed);
+}
+
+/// Aviso cuando [dropUnavailable] quitó asientos.
+String unavailableSeatsNotice(List<String> seats) {
+  if (seats.length == 1) {
+    return 'El asiento ${seats.first} ya no está disponible; elige otro.';
+  }
+  final head = seats.sublist(0, seats.length - 1).join(', ');
+  return 'Los asientos $head y ${seats.last} ya no están disponibles; '
+      'elige otros.';
+}
+
 /// Quién debe elegir ahora en un tramo: el primero sin asiento después del actual.
 String nextWithoutSeat(
   SeatSelections selections,

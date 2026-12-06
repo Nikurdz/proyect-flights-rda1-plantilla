@@ -76,6 +76,64 @@ void main() {
     expect(seatTraits([]), '');
   });
 
+  group('asientos que dejan de estar disponibles', () {
+    const mapa = MapaAsientos(
+      trayectoId: leg,
+      filas: [
+        FilaAsientos(
+          rowNumber: 12,
+          seats: [
+            AsientoMapa(seatNumber: '12A', isAvailable: false, status: 'HELD'),
+            AsientoMapa(seatNumber: '12B', status: 'AVAILABLE'),
+            AsientoMapa(
+              seatNumber: '12C',
+              isAvailable: false,
+              status: 'OCCUPIED',
+            ),
+          ],
+        ),
+      ],
+    );
+
+    test('quita las elecciones del tramo que el mapa ya no ofrece', () {
+      final sel = {
+        'a1': {leg: '12A', back: '12A'},
+        'a2': {leg: '12B'},
+        'c1': {leg: '12C'},
+      };
+      final out = dropUnavailable(sel, leg, mapa);
+      expect(out.removed, ['12A', '12C']);
+      expect(out.selections, {
+        'a1': {back: '12A'},
+        'a2': {leg: '12B'},
+      });
+    });
+
+    test(
+      'devuelve el mismo objeto si todo sigue disponible o no se conoce',
+      () {
+        final sel = {
+          'a1': {leg: '12B'},
+          'a2': {leg: '30F'},
+        };
+        final out = dropUnavailable(sel, leg, mapa);
+        expect(identical(out.selections, sel), isTrue);
+        expect(out.removed, isEmpty);
+      },
+    );
+
+    test('redacta el aviso para uno y para varios asientos', () {
+      expect(
+        unavailableSeatsNotice(['12A']),
+        'El asiento 12A ya no está disponible; elige otro.',
+      );
+      expect(
+        unavailableSeatsNotice(['12A', '12C']),
+        'Los asientos 12A y 12C ya no están disponibles; elige otros.',
+      );
+    });
+  });
+
   group('estado visual', () {
     AsientoMapa seat({
       bool available = true,

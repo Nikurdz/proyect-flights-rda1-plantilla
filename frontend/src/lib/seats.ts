@@ -27,6 +27,44 @@ export function toggleSeat(selections: SeatSelections, passengerId: string, tray
   return next;
 }
 
+/** The slice of a seat map that matters here: what the API sends per seat. */
+export interface SeatMapLike {
+  filas: { seats: { seatNumber: string; isAvailable: boolean; status?: string }[] }[];
+}
+
+/**
+ * Removes from the picks of one leg the seats the map no longer offers (held or sold to someone
+ * else). A seat the map does not mention is kept. Returns the SAME object when nothing was removed.
+ */
+export function dropUnavailable(selections: SeatSelections, trayectoId: string, mapa: SeatMapLike): { selections: SeatSelections; removed: string[] } {
+  const gone = new Set<string>();
+  for (const row of mapa.filas) {
+    for (const seat of row.seats) {
+      if (!seat.isAvailable) gone.add(seat.seatNumber);
+    }
+  }
+  const removed: string[] = [];
+  const next: SeatSelections = {};
+  for (const [passengerId, legs] of Object.entries(selections)) {
+    const seat = legs[trayectoId];
+    if (seat && gone.has(seat)) {
+      removed.push(seat);
+      const rest = { ...legs };
+      delete rest[trayectoId];
+      if (Object.keys(rest).length > 0) next[passengerId] = rest;
+    } else {
+      next[passengerId] = legs;
+    }
+  }
+  return removed.length === 0 ? { selections, removed } : { selections: next, removed };
+}
+
+/** The notice shown when {@link dropUnavailable} removed seats. */
+export function unavailableSeatsNotice(seats: string[]): string {
+  if (seats.length === 1) return `El asiento ${seats[0]} ya no está disponible; elige otro.`;
+  return `Los asientos ${seats.slice(0, -1).join(', ')} y ${seats[seats.length - 1]} ya no están disponibles; elige otros.`;
+}
+
 /** The passenger who should pick next on a leg: the first without a seat after the current one. */
 export function nextWithoutSeat(selections: SeatSelections, passengerIds: string[], trayectoId: string, currentId: string): string {
   const start = passengerIds.indexOf(currentId);
