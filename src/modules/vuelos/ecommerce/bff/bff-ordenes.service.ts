@@ -1,7 +1,8 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import type { AuthClaims } from '../../auth/token.service';
+import { inyectarCaos } from '../../common/caos';
 import { toIso } from '../../common/date.util';
 import { ProblemDetailsException } from '../../common/problem-details.exception';
 import { VUELOS_CONFIG, VuelosConfig } from '../../common/vuelos-config';
@@ -19,6 +20,20 @@ import { aMovil, aMovilResumen, importesDe } from './mapeos';
 /** The audit trail shown in the back-office file is a window, not the whole history. */
 const MAX_EVENTOS = 50;
 
+/** The flight state is a nicety of the order view: past this wait the order is served without it (`degradado`). */
+export const ESTADO_VUELO_TIMEOUT_MS = 1500;
+export const MOTIVO_ESTADO_VUELO = 'ESTADO_VUELO_NO_DISPONIBLE';
+
+/** Rejects with an error when `promesa` does not settle within `ms`; the timer never keeps the process alive. */
+function conTimeout<T>(promesa: Promise<T>, ms: number): Promise<T> {
+  let temporizador: NodeJS.Timeout | undefined;
+  const limite = new Promise<never>((_, rechazar) => {
+    temporizador = setTimeout(() => rechazar(new Error(`flight state timed out after ${ms} ms`)), ms);
+    temporizador.unref?.();
+  });
+  return Promise.race([promesa, limite]).finally(() => clearTimeout(temporizador));
+}
+
 /**
  * The per-client views of an order (mobile, web, back office). Read-only: it composes what the order, invoice,
  * payment and audit tables already hold, with one query per table, and never writes, publishes events or decides a
@@ -27,6 +42,8 @@ const MAX_EVENTOS = 50;
  */
 @Injectable()
 export class BffOrdenesService {
+  private readonly logger = new Logger(BffOrdenesService.name);
+
   constructor(
     @InjectRepository(Orden) private readonly ordenes: Repository<Orden>,
     private readonly ordenesService: OrdenesService,
@@ -49,13 +66,14 @@ export class BffOrdenesService {
 
   async webDetalle(auth: AuthClaims, numero: string): Promise<WebOrdenDto> {
     const orden = await this.ordenesService.ordenPropia(auth, numero);
-    const vista = await this.ordenesService.vista(orden, { conEstadoVuelo: true });
+    const { vista, degradado } = await this.vistaConEstadoVuelo(orden);
     const factura = await this.facturaDe(orden.ordenId);
     return {
       ...vista,
       importes: importesDe({ moneda: orden.moneda, totalMinor: orden.totalMinor, factura }),
       ...(factura ? { factura: this.resumenFactura(factura) } : {}),
       acciones: this.acciones(vista),
+      ...(degradado ? { degradado: true, motivo: MOTIVO_ESTADO_VUELO } : {}),
     };
   }
 
@@ -109,6 +127,30 @@ export class BffOrdenesService {
   }
 
   // ---- Shared ----
+
+  /**
+   * The order view with the current state of each flight. That state is secondary: if it fails or takes longer than
+   * `ESTADO_VUELO_TIMEOUT_MS` the order is still served, with `estadoVuelo: null` on every leg and `degradado: true`
+   * (explicit degradation, never a silent default). Without a failure the answer is the same as before. Anything the
+   * plain view itself throws (database down…) is a real error and propagates.
+   */
+  private async vistaConEstadoVuelo(orden: Orden): Promise<{ vista: OrdenViewDto; degradado: boolean }> {
+    try {
+      const vista = await conTimeout(
+        (async () => {
+          await inyectarCaos('estado-vuelo');
+          return this.ordenesService.vista(orden, { conEstadoVuelo: true });
+        })(),
+        ESTADO_VUELO_TIMEOUT_MS,
+      );
+      return { vista, degradado: false };
+    } catch (error) {
+      this.logger.warn(`Flight state unavailable for order ${orden.numeroOrden}, serving it degraded: ${error instanceof Error ? error.message : String(error)}`);
+      const vista = await this.ordenesService.vista(orden);
+      const itinerarios = vista.itinerarios.map((t) => ({ ...t, estadoVuelo: null }));
+      return { vista: { ...vista, itinerarios }, degradado: true };
+    }
+  }
 
   private acciones(vista: OrdenViewDto): AccionOrden[] {
     return accionesOrden({

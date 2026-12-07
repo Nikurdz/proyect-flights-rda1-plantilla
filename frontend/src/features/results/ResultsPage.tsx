@@ -31,6 +31,7 @@ import { describePassengers } from '../../lib/search';
 import { formatDay } from '../../lib/labels';
 import { getValidSearchDateString, addDaysToDate } from '../../lib/dates';
 import { outboundSelectionKey } from '../../lib/search';
+import { BrandLoaderOverlay } from '../../components/common/BrandLoaderOverlay';
 
 export const ResultsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -314,6 +315,7 @@ export const ResultsPage: React.FC = () => {
           </div>
         )}
 
+        {isCreatingOffer && <BrandLoaderOverlay />}
         {isLoading || isCreatingOffer ? (
           <div className="space-y-4" role="status" aria-busy="true" aria-label={isCreatingOffer ? 'Preparando tu reserva' : 'Buscando vuelos'}>
             <p className="text-body font-medium text-ink">

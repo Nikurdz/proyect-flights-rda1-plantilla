@@ -11,6 +11,12 @@
       "port": 3000
     },
     {
+      "name": "flutter-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/node_modules/vite/bin/vite.js", "preview", "--outDir", "app_flutter/build/web", "--port", "5180", "--strictPort"],
+      "port": 5180
+    },
+    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

@@ -2,6 +2,7 @@ import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, MoreThan } from 'typeorm';
 import { activityGate } from '../common/activity-gate';
+import { circuitos, EstadoCircuito } from '../common/circuitos';
 import { todayUtc, utcDayRange } from '../common/date.util';
 import { VUELOS_CONFIG, VuelosConfig } from '../common/vuelos-config';
 import { FlightHold } from '../entities/flight-hold.entity';
@@ -22,6 +23,9 @@ export interface VuelosHealth {
   dependencias: { nombre: string; status: 'UP' | 'DOWN' | 'DEGRADED'; latencia_ms: number }[];
   timestamp: string;
 }
+
+/** The worst state of our outgoing circuits (stock push to Booking, webhook receivers) in the contract's vocabulary. */
+const ESTADO_V2: Record<EstadoCircuito, VuelosHealth['circuit_breaker_estado']> = { CERRADO: 'CLOSED', ABIERTO: 'OPEN', SEMIABIERTO: 'HALF_OPEN' };
 
 /** How often the snapshot is refreshed, and how old it may be before a request refreshes it itself. */
 const REFRESH_EVERY_MS = 30_000;
@@ -77,7 +81,7 @@ export class HealthV2Service implements OnModuleInit, OnModuleDestroy {
       version: process.env.npm_package_version ?? '2.0.0',
       uptime_seconds: Math.floor(process.uptime()),
       latencia_ms: latency,
-      circuit_breaker_estado: 'CLOSED',
+      circuit_breaker_estado: ESTADO_V2[circuitos.peorEstado((destino) => !destino.startsWith('webhook:'))],
       holds_activos_count: holds,
       vuelos_programados_hoy: flightsToday,
       dependencias,

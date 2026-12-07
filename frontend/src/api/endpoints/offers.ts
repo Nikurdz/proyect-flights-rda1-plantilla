@@ -70,11 +70,19 @@ export async function obtenerMediosPago(id: string): Promise<MedioPagoViewDto[]>
   return apiClient<MedioPagoViewDto[]>(`ofertas/${id}/medios-pago`);
 }
 
-export async function comprarOferta(id: string, dto: CompraDto, idempotencyKey: string): Promise<OrdenViewDto> {
+export async function comprarOferta(
+  id: string,
+  dto: CompraDto,
+  idempotencyKey: string,
+  onRetry?: (attempt: number) => void,
+): Promise<OrdenViewDto> {
   return apiClient<OrdenViewDto>(`ofertas/${id}/compra`, {
     method: 'POST',
     body: JSON.stringify(dto),
     idempotencyKey,
+    // A 401 mid-purchase must not wipe the session: the screen says the purchase may have gone through.
+    keepSessionOn401: true,
+    onRetry,
   });
 }
 
@@ -92,13 +100,18 @@ export function useOferta(id?: string) {
   });
 }
 
-/** The seat map of one leg. Kept fresh-ish: another traveller may take a seat while this one chooses. */
+/** How often the seat map is refreshed while the page is in view. */
+export const SEAT_MAP_REFRESH_MS = 5_000;
+
+/** The seat map of one leg. Refreshed on its own: another traveller may take a seat while this one chooses. */
 export function useMapaAsientos(id?: string, trayectoId?: string) {
   return useQuery({
     queryKey: ['asientos', id, trayectoId],
     queryFn: () => obtenerMapaAsientos(id!, trayectoId!),
     enabled: Boolean(id && trayectoId),
-    staleTime: 10_000,
+    staleTime: 0,
+    refetchInterval: SEAT_MAP_REFRESH_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
 }

@@ -34,6 +34,18 @@ export interface VuelosConfig {
   booking: BookingConfig;
   /** The event feed (`GET /eventos`) only lists events at least this old, so a late commit is never skipped. 2000 by default. */
   outboxFeedDelayMs: number;
+  /** Chaos injection for resilience drills (off by default, refused in production). Always set by `loadVuelosConfig`. */
+  chaos?: ChaosConfig;
+}
+
+export interface ChaosConfig {
+  enabled: boolean;
+  /** Probability (0..1) that an affected call fails. */
+  failRate: number;
+  /** Latency added to every affected call. */
+  latencyMs: number;
+  /** Destinations affected (`booking-stock`, `webhooks`, `estado-vuelo`); `*` = all. */
+  targets: string[];
 }
 
 export interface BookingConfig {
@@ -95,6 +107,8 @@ export interface WebhooksConfig {
   maxPerOwner: number;
   /** Dev/test only: lets deliveries reach loopback/private hosts. Refused at boot in production. */
   allowPrivateHosts: boolean;
+  /** DEAD deliveries above which `webhook.dead.alerta` is logged (`WEBHOOKS_DEAD_ALERT_THRESHOLD`, default 10). Always set by `loadVuelosConfig`. */
+  deadAlertThreshold?: number;
 }
 
 function parseNumber(
@@ -154,6 +168,26 @@ export function loadVuelosConfig(config: ConfigService): VuelosConfig {
   const webhooks: WebhooksConfig = {
     maxPerOwner: parseNumber(config, 'WEBHOOKS_MAX_PER_OWNER', '10', errors, (v) => isPositiveInt(v) && v <= 100, 'an integer in 1..100'),
     allowPrivateHosts,
+    deadAlertThreshold: parseNumber(config, 'WEBHOOKS_DEAD_ALERT_THRESHOLD', '10', errors, (v) => Number.isInteger(v) && v >= 0 && v <= 1_000_000, 'an integer in 0..1000000'),
+  };
+
+  // Chaos injection (game day): never in production, where a mistaken env var would break real traffic on purpose.
+  const chaosEnabled = config.get<string>('CHAOS_ENABLED', 'false') === 'true';
+  if (chaosEnabled && config.get<string>('NODE_ENV') === 'production') {
+    errors.push('CHAOS_ENABLED=true is not allowed in production (it injects failures and latency into real calls)');
+  }
+  const chaosTargets = config
+    .get<string>('CHAOS_TARGETS', 'booking-stock,webhooks,estado-vuelo')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const badTarget = chaosTargets.find((t) => !/^[a-z0-9*:_.-]+$/i.test(t));
+  if (badTarget) errors.push(`CHAOS_TARGETS contains "${badTarget}": expected a comma list of names such as booking-stock,webhooks,estado-vuelo`);
+  const chaos: ChaosConfig = {
+    enabled: chaosEnabled,
+    failRate: parseNumber(config, 'CHAOS_FAIL_RATE', '0.3', errors, (v) => v >= 0 && v <= 1, 'a number in [0, 1]'),
+    latencyMs: parseNumber(config, 'CHAOS_LATENCY_MS', '0', errors, (v) => v >= 0 && v <= 60_000, 'a number in 0..60000'),
+    targets: chaosTargets,
   };
 
   const providersPrivate = config.get<string>('PROVEEDORES_ALLOW_PRIVATE_HOSTS', 'false') === 'true';
@@ -249,5 +283,6 @@ export function loadVuelosConfig(config: ConfigService): VuelosConfig {
     stockPush,
     booking,
     outboxFeedDelayMs,
+    chaos,
   };
 }

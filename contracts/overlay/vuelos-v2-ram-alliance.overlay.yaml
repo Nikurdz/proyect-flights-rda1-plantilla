@@ -71,7 +71,7 @@ info:
     | Check-in repetido | 409 | **200 idempotente** (no cambia nada). Cierra a la hora de salida si el nodo corre con `CHECKIN_CLOSES_HOURS=0` |
     | Cancelación sin `quoteId` | solo SAGA/FLIGHT | también `CUSTOMER_REQUEST`: se cotiza y aplica en el acto |
     | Límite de tasa de `search` | por `X-Device-Fingerprint` | por IP |
-    | `health.circuit_breaker_estado` | real | siempre `CLOSED` |
+    | `health.circuit_breaker_estado` | real | peor estado real de los circuit breakers del nodo (stock push a Booking) |
     | `aircraft` en operaciones | modelo | `null` |
     | Asientos del hold | el hold no recibe asientos | `HoldRequest.assignedSeats` (opcional) aparta asientos concretos: salen `HELD` en el mapa mientras el hold está activo. Un hold sin `assignedSeats` solo descuenta cupo y no marca ningún asiento |
     | Asientos | con costo opcional | gratis; `payment` se acepta pero no se usa |
@@ -637,7 +637,7 @@ x-stock-push:
   fields: 'service_id = NODE_ID (NODE_VUE_RAM_ALLIANCE, fijo y único de este nodo); item_id = <número de vuelo>-ECONOMY; date = YYYY-MM-DD; time_slot = HH:mm de la salida en **UTC**; available_units = asientos libres (0 si el vuelo está cancelado).'
 
 x-operation-notes:
-  getHealth: '`circuit_breaker_estado` es siempre `CLOSED`. `status` es `DOWN` (503) si la base de datos no responde y `DEGRADED` si tarda más de 1 s.'
+  getHealth: '`circuit_breaker_estado` refleja el estado real de los circuit breakers del nodo hacia sus dependencias (envío de stock a Booking); los de suscriptores de webhooks no cuentan. `status` es `DOWN` (503) si la base de datos no responde y `DEGRADED` si tarda más de 1 s.'
   listOutboxEvents: 'El `id` de cada evento es el UUID del evento (el mismo del webhook). El cursor es `metadata.next_after`, el `id` del último evento de la página (se acepta también el formato antiguo `evt-vue-000120`); un `after` desconocido responde 400 en lugar de reiniciar. Los eventos de reserva incluyen `partnerOrderId` cuando la reserva vino de un socio. `metadata.total` es el tamaño de la página.'
   putPromotionAgreement: 'Responde el contrato plano (`permite_promociones`, `porcentaje_descuento_maximo`, listas…). Las `rutas_habilitadas` son `AAA-BBB` y los `destinos_habilitados` códigos IATA de 3 letras. Una venta con `salesChannel.promotionApplied` se rechaza con 422 `PROMOTION_DISCOUNT_OUT_OF_RANGE` si supera el máximo o no hay acuerdo vigente.'
   searchFlights: 'Vuelos directos, clase económica; como máximo `OFFER_MAX_COMBINATIONS` ofertas (5 por defecto), las más baratas primero. El límite de tasa es por IP, no por dispositivo. `departureDate` es la fecha local del aeropuerto de origen de cada tramo (no un día UTC): «hoy» se acepta hasta la medianoche local de ese aeropuerto.'

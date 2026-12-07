@@ -4160,7 +4160,8 @@ paths:
       description: >-
         RF-SHP-004..024. Los criterios son los parámetros del enlace profundo (origin, destination, outbound, inbound, adt, chd, inf, trip,
         cabin, sort). Un trayecto sin vuelos se devuelve vacío con fechas alternativas, no como error. Solo vuelos directos en cabina
-        económica.
+        económica. Con `Accept: application/ld+json` responde un ItemList de schema.org (Flight + Offer); con `application/hal+json`, HAL
+        (_links, _embedded).
       operationId: CatalogoController_disponibilidad
       parameters:
         - description: Origen. Si se omite, cualquier origen.
@@ -4267,34 +4268,69 @@ paths:
             default: ec
             example: ec
             type: string
+        - in: header
+          name: accept
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadViewDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadViewDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/DisponibilidadViewDto'
           description: ''
         '400':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Petición inválida
         '404':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: No encontrado
         '422':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Entidad no procesable
         '503':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Servicio no disponible
@@ -4533,7 +4569,9 @@ paths:
         - Sistema
   /itinerarios/{id}/tarifas:
     get:
-      description: 'RF-PRC-002/003/005/009: precios con impuestos por pasajero, condiciones estructuradas y vigencia.'
+      description: >-
+        RF-PRC-002/003/005/009: precios con impuestos por pasajero, condiciones estructuradas y vigencia. Acepta `application/ld+json`
+        (ItemList de Offer, schema.org) y `application/hal+json`.
       operationId: CatalogoController_tarifas
       parameters:
         - description: itinerarioId devuelto por /disponibilidad
@@ -4583,34 +4621,69 @@ paths:
             maximum: 50
             minimum: 0
             type: number
+        - in: header
+          name: accept
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/TarifasViewDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/TarifasViewDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/TarifasViewDto'
           description: ''
         '400':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Petición inválida
         '404':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: No encontrado
         '422':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Entidad no procesable
         '503':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Servicio no disponible
@@ -6031,7 +6104,9 @@ paths:
     get:
       description: >-
         La vista de la orden más el desglose de importes, la factura, el estado actual de cada vuelo y las acciones con su enlace. Una orden
-        ajena responde 404.
+        ajena responde 404. Si el estado de vuelo no está disponible, la orden se devuelve igual con `estadoVuelo: null`, `degradado: true`
+        y `motivo`. Con `Accept: application/ld+json` responde un FlightReservation de schema.org (sin datos personales); con
+        `application/hal+json`, HAL.
       operationId: WebOrdenesController_detalle
       parameters:
         - description: Número de orden
@@ -6041,28 +6116,57 @@ paths:
           schema:
             example: ORD-7K3M9PQ2XA
             type: string
+        - in: header
+          name: accept
+          required: true
+          schema:
+            type: string
       responses:
         '200':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/WebOrdenDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/WebOrdenDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/WebOrdenDto'
           description: ''
         '400':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: Petición inválida
         '401':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: No autenticado
         '404':
           content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
             application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetailsDto'
+            application/ld+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetailsDto'
           description: No encontrado
@@ -8271,7 +8375,10 @@ components:
         destino:
           type: string
         estadoVuelo:
-          description: Estado actual del vuelo (SCHEDULED, DELAYED, CANCELLED…). Solo lo llenan las vistas de los BFF.
+          description: >-
+            Estado actual del vuelo (SCHEDULED, DELAYED, CANCELLED…). Solo lo llenan las vistas de los BFF; null cuando el estado no pudo
+            consultarse (respuesta degradada).
+          nullable: true
           type: string
         familia:
           type: string
@@ -9801,6 +9908,11 @@ components:
           type: object
         creadaEn:
           type: string
+        degradado:
+          description: >-
+            true cuando el estado de vuelo no pudo consultarse a tiempo: la orden se devuelve igual y cada `itinerarios[].estadoVuelo` es
+            null. Ausente si todo respondió.
+          type: boolean
         estado:
           enum:
             - PENDIENTE_PAGO
@@ -9828,6 +9940,11 @@ components:
             $ref: '#/components/schemas/ItinerarioOrdenDto'
           type: array
         mercado:
+          type: string
+        motivo:
+          description: Por qué la respuesta es degradada. Solo acompaña a `degradado`.
+          enum:
+            - ESTADO_VUELO_NO_DISPONIBLE
           type: string
         numeroOrden:
           example: ORD-7K3M9PQ2XA

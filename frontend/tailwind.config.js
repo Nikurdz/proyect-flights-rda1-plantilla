@@ -88,12 +88,21 @@ export default {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.4' },
         },
+        ramDraw: {
+          to: { strokeDashoffset: '0' },
+        },
+        ramDot: {
+          from: { opacity: '0.2' },
+          '60%, to': { opacity: '1' },
+        },
         flashGold: {
           '0%': { backgroundColor: 'rgba(212, 175, 55, 0.35)' },
           '100%': { backgroundColor: 'rgba(212, 175, 55, 0)' },
         },
       },
       animation: {
+        'ram-draw': 'ramDraw 1.6s cubic-bezier(.65, 0, .35, 1) infinite alternate',
+        'ram-dot': 'ramDot 1.6s ease-in-out infinite alternate',
         'flash-gold': 'flashGold 600ms ease-out',
         'pulse-fast': 'pulseFast 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
       },

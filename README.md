@@ -1,6 +1,6 @@
 # RAM Alliance · Sistema de venta de vuelos
 
-Sistema de venta de vuelos del proyecto de Integración de Sistemas: **núcleo GDS** (búsqueda, holds, reservas, billetes, posventa, check-in, webhooks) + **e-commerce** (identidad, ofertas, pagos simulados, órdenes) + **API v2 para Booking** + **panel admin** + **trazabilidad**. Backend NestJS 10 + TypeORM + PostgreSQL; frontend React. Rama de trabajo: `vuelos`.
+Sistema de venta de vuelos del proyecto de Integración de Sistemas: **núcleo GDS** (búsqueda, holds, reservas, billetes, posventa, check-in, webhooks) + **e-commerce** (identidad, ofertas, pagos simulados, órdenes) + **API v2 para Booking** + **panel admin** + **trazabilidad**. Backend NestJS 10 + TypeORM + PostgreSQL; frontend React (en producción) y app Flutter (web, Android y Windows; paridad 31/31 con React, pendiente del cambio). Rama de trabajo: `vuelos`.
 
 ## Arquitectura
 
@@ -8,6 +8,7 @@ Sistema de venta de vuelos del proyecto de Integración de Sistemas: **núcleo G
 flowchart LR
   U[Navegador] --> N[Frontend React<br/>Netlify]
   N -->|/api/v1 y /graphql| A
+  F[App Flutter<br/>web · Android · Windows] -.->|/api/v1| A
   B[Booking socio] -->|/api/v2| A
   A[API NestJS<br/>Azure Container Apps] --> D[(Postgres<br/>Azure PostgreSQL<br/>brazilsouth)]
   A -->|webhooks CloudEvents + stock| B
@@ -25,7 +26,8 @@ Línea continua = producción. Línea punteada = solo local / demo de microservi
 | Módulo Vuelos (núcleo GDS, v2, gateway GraphQL, ESB) | `src/modules/vuelos/` | [README](src/modules/vuelos/README.md) |
 | E-commerce (órdenes, pagos, admin, BFF, trazabilidad) | `src/modules/vuelos/ecommerce/` | [README](src/modules/vuelos/ecommerce/README.md) |
 | Código raíz del backend y satélites | `src/` | [README](src/README.md) |
-| Frontend React | `frontend/` | [README](frontend/README.md) |
+| Frontend React (el que está en producción) | `frontend/` | [README](frontend/README.md) |
+| App Flutter (sustituye a React; plan y runbook en [MIGRACION-FLUTTER](src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md)) | `app_flutter/` | [README](app_flutter/README.md) |
 | Contratos (OpenAPI, eventos, socios) | `contracts/` | [README](contracts/README.md) |
 | Despliegue (Azure, Kong) | `deploy/` | [README](deploy/README.md) |
 | Imágenes de la demo de microservicios | `docker/` | [README](docker/README.md) |
@@ -41,7 +43,7 @@ Línea continua = producción. Línea punteada = solo local / demo de microservi
 | API | **Azure Container Apps**, `westus`, 1 réplica máx., `minReplicas 0` (duerme sin tráfico) |
 | Imagen | GHCR, construida por `container.yml`, etiquetada con el sha; se despliega con `deploy/azure/desplegar.sh` |
 | Base de datos | **Azure Database for PostgreSQL Flexible Server** `vuelos-pg-a02cde`, `brazilsouth`, B1ms, PG 16 (TLS con certificado público, sin `DB_SSL_CA`); ver [deploy/azure](deploy/azure/README.md) |
-| Frontend | Netlify |
+| Frontend | Netlify (React). La app Flutter aún no está publicada: web en un segundo sitio Netlify, APK y zip de Windows como artefactos de `flutter-release.yml` |
 | Railway / Neon / Aiven | **Ya no se usan** (Aiven: terminó la prueba) |
 | Kong, RabbitMQ, satélites | Solo local / demo |
 
@@ -53,6 +55,7 @@ docker compose up -d        # Postgres 16; puerto 5432 en docker-compose.yml
 npm run start:dev           # API en :3000 (synchronize crea el esquema)
 npm run seed:vuelos         # vuelos, tarifas, mercado, aeropuertos (ADMIN_EMAIL + ADMIN_PASSWORD crean un admin)
 cd frontend && npm install && npm run dev    # Vite en :5173
+cd app_flutter && flutter pub get && flutter run -d chrome --web-port 5180   # o -d windows / un emulador Android
 ```
 
 - Necesitas `.env` con `JWT_SECRET` (≥ 32 caracteres) y `DATABASE_URL`; ver `.env.example`.

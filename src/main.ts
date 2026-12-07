@@ -1,3 +1,4 @@
+import './tracing'; // first: the instrumentations must patch http/express/pg/amqplib before anything loads them (no-op without OTEL_EXPORTER_OTLP_ENDPOINT)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
@@ -36,7 +37,7 @@ async function bootstrap() {
         callback(null, allowed);
       },
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Authorization', 'Content-Type', 'Accept', 'Accept-Language', 'Idempotency-Key', 'X-Device-Fingerprint', 'X-Correlation-Id', 'X-Request-Id', 'X-User-Id'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'Accept', 'Accept-Language', 'Idempotency-Key', 'X-Device-Fingerprint', 'X-Correlation-Id', 'X-Request-Id', 'X-User-Id', 'traceparent', 'tracestate'],
       exposedHeaders: ['X-Correlation-Id', 'X-Request-Id', 'Idempotent-Replayed', 'Retry-After'],
       maxAge: 600,
     });

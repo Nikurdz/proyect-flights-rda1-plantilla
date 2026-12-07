@@ -4,6 +4,8 @@ import { Actor, currentActor, currentCorrelationId } from './correlation';
 import { activityGate } from './activity-gate';
 import { eventSchemaMode, eventSchemas } from './event-schemas';
 import { runtimeMetrics } from './runtime-metrics';
+import { SpanKind } from '@opentelemetry/api';
+import { conSpan, poner } from './tracing';
 
 // SRS §10.3: every event carries id, type, schema version, instant, market, correlation id
 // and the affected aggregate. Consumers must be idempotent (events may be delivered twice).
@@ -81,15 +83,33 @@ export class DomainEventBus {
     this.logger.log(`${type} aggregate=${aggregateId} [${event.correlationId}]`);
     runtimeMetrics.recordEvent(type);
     activityGate.touch();
-    if (this.transport) {
-      try {
-        await this.transport.publicar(event);
-        return event;
-      } catch (error) {
-        this.logger.error(`Broker unavailable for ${type} (event ${event.id}), delivering in process: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-    await this.despachar(event);
+    // PRODUCER span: the transport injects its context as `traceparent` in the AMQP headers (ids and codes only, no payload).
+    await conSpan(
+      `${type} publish`,
+      {
+        kind: SpanKind.PRODUCER,
+        attrs: {
+          'messaging.system': 'rabbitmq',
+          'messaging.destination.name': 'booking.events',
+          'messaging.message.id': event.id,
+          'messaging.message.conversation_id': event.correlationId,
+          'evento.tipo': type,
+        },
+      },
+      async (span) => {
+        if (this.transport) {
+          try {
+            await this.transport.publicar(event);
+            poner({ 'evento.entrega': 'broker' }, span);
+            return;
+          } catch (error) {
+            this.logger.error(`Broker unavailable for ${type} (event ${event.id}), delivering in process: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+        poner({ 'evento.entrega': 'en_proceso' }, span);
+        await this.despachar(event);
+      },
+    );
     return event;
   }
 

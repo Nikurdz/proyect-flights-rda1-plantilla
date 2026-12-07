@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextWithoutSeat, seatHolder, seatTraits, selectionsFromRegistered, toAsientosPayload, toggleSeat } from '../../src/lib/seats';
+import { dropUnavailable, nextWithoutSeat, unavailableSeatsNotice, seatHolder, seatTraits, selectionsFromRegistered, toAsientosPayload, toggleSeat } from '../../src/lib/seats';
 
 const LEG = 'leg-1';
 const BACK = 'leg-2';
@@ -53,6 +53,30 @@ describe('seat selections', () => {
       ]),
     ).toEqual({ a1: { [LEG]: '9D' } });
     expect(selectionsFromRegistered(undefined)).toEqual({});
+  });
+
+  describe('dropUnavailable', () => {
+    const seat = (seatNumber: string, isAvailable = true, status?: string) => ({ seatNumber, isAvailable, status });
+    const map = { filas: [{ seats: [seat('12A', false, 'HELD'), seat('12B'), seat('12C', false, 'OCCUPIED')] }] };
+
+    it('removes the picks the map no longer offers and lists them', () => {
+      const sel = { a1: { [LEG]: '12A', [BACK]: '12A' }, a2: { [LEG]: '12B' }, c1: { [LEG]: '12C' } };
+      const out = dropUnavailable(sel, LEG, map);
+      expect(out.removed).toEqual(['12A', '12C']);
+      expect(out.selections).toEqual({ a1: { [BACK]: '12A' }, a2: { [LEG]: '12B' } });
+    });
+
+    it('returns the same object when every pick is still available or unknown', () => {
+      const sel = { a1: { [LEG]: '12B' }, a2: { [LEG]: '30F' } };
+      const out = dropUnavailable(sel, LEG, map);
+      expect(out.selections).toBe(sel);
+      expect(out.removed).toEqual([]);
+    });
+
+    it('words the notice for one and for several seats', () => {
+      expect(unavailableSeatsNotice(['12A'])).toBe('El asiento 12A ya no está disponible; elige otro.');
+      expect(unavailableSeatsNotice(['12A', '12C'])).toBe('Los asientos 12A y 12C ya no están disponibles; elige otros.');
+    });
   });
 
   it('describes seat traits in Spanish', () => {

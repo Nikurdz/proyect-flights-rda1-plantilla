@@ -59,3 +59,13 @@ docker-compose.override.yml
 
 # Demo de microservicios: variables locales del compose
 /docker/.env.microservicios
+
+# Flutter (app_flutter/): claves de firma Android; build/ y .dart_tool/ los ignora app_flutter/.gitignore
+/app_flutter/android/key.properties
+/app_flutter/**/*.jks
+/app_flutter/**/*.keystore
+/app_flutter/build/
+/app_flutter/.dart_tool/
+
+# ETL output (semana 14)
+/etl-out/

@@ -70,6 +70,8 @@ export class WebOrdenDto extends OrdenViewDto {
   @ApiProperty({ type: WebImportesDto }) importes: WebImportesDto;
   @ApiPropertyOptional({ type: FacturaResumenDto }) factura?: FacturaResumenDto;
   @ApiProperty({ type: [AccionOrdenDto] }) acciones: AccionOrdenDto[];
+  @ApiPropertyOptional({ description: 'true cuando el estado de vuelo no pudo consultarse a tiempo: la orden se devuelve igual y cada `itinerarios[].estadoVuelo` es null. Ausente si todo respondió.' }) degradado?: boolean;
+  @ApiPropertyOptional({ enum: ['ESTADO_VUELO_NO_DISPONIBLE'], description: 'Por qué la respuesta es degradada. Solo acompaña a `degradado`.' }) motivo?: string;
 }
 
 // ---- Administrador: expediente con auditoría ----

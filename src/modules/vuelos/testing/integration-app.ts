@@ -52,6 +52,10 @@ const ISOLATED_ENV = [
   'OUTBOX_FEED_DELAY_MS',
   'SERVICE_ROLE',
   'RABBITMQ_SERVICE_QUEUE',
+  'CHAOS_ENABLED',
+  'CHAOS_FAIL_RATE',
+  'CHAOS_LATENCY_MS',
+  'CHAOS_TARGETS',
 ];
 
 export async function createIntegrationApp(env: Record<string, string> = {}): Promise<IntegrationApp> {

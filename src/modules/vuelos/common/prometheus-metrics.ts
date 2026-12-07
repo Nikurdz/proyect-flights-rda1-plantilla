@@ -1,4 +1,5 @@
 import { Counter, Gauge, Registry, collectDefaultMetrics } from 'prom-client';
+import { circuitos } from './circuitos';
 import { RuntimeMetrics, runtimeMetrics } from './runtime-metrics';
 
 /**
@@ -59,6 +60,25 @@ export function crearRegistroPrometheus(metrics: RuntimeMetrics = runtimeMetrics
     collect() {
       const n = metrics.counters().dlqMessages;
       if (n !== null) this.set(n);
+    },
+  });
+  new Gauge({
+    name: 'vuelos_webhooks_dead',
+    help: 'Entregas de webhooks en estado DEAD según el último conteo del despachador.',
+    registers: [registry],
+    collect() {
+      const n = metrics.counters().webhooksDead;
+      if (n !== null) this.set(n);
+    },
+  });
+  new Gauge({
+    name: 'vuelos_circuito_estado',
+    help: 'Estado de cada circuit breaker de salida: 0 cerrado, 1 semiabierto, 2 abierto.',
+    labelNames: ['destino'],
+    registers: [registry],
+    collect() {
+      this.reset();
+      for (const { destino, estado } of circuitos.todos()) this.set({ destino }, estado === 'CERRADO' ? 0 : estado === 'SEMIABIERTO' ? 1 : 2);
     },
   });
   return registry;

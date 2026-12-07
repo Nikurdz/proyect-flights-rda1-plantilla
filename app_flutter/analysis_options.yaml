@@ -1,0 +1,31 @@
+# Lints estrictos: very_good_analysis (incluye flutter_lints) con algunas reglas relajadas.
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - lib/core/api/generated/**
+    - build/**
+    - android/**
+    - web/**
+    - windows/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    public_member_api_docs: false
+    lines_longer_than_80_chars: false
+    prefer_single_quotes: true
+    require_trailing_commas: true
+    # Estilo de constructor nuevo (Dart 3.13+): no se adopta todavía.
+    unnecessary_type_name_in_constructor: false
+    # Los grupos de dependencias del pubspec van por tema, no alfabéticos.
+    sort_pub_dependencies: false
+    document_ignores: false
+    comment_references: false
+    always_use_package_imports: true
+    avoid_print: true
+    unawaited_futures: true
