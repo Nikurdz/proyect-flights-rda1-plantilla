@@ -7,6 +7,8 @@ import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import { MoreThan, Repository } from 'typeorm';
 import { activityGate } from '../common/activity-gate';
+import { circuitos } from '../common/circuitos';
+import { Bulkhead, bulkheads, conReintento } from '../common/resiliencia';
 import { DomainEventBus } from '../common/domain-event-bus';
 import { runtimeMetrics } from '../common/runtime-metrics';
 import { requestJson, resolveSafeTarget, SafeTarget } from '../common/safe-http';
@@ -39,6 +41,18 @@ const HTTP_MAX_RESPONSE_BYTES = 16_384;
 const REFUSED_BACKOFF_MS = 60 * 60_000;
 /** After this many network/5xx errors in a row the round stops: Booking is down, the next sync tries again. */
 const MAX_CONSECUTIVE_ERRORS = 5;
+/** Destination name of the circuit, the bulkhead and the chaos target. */
+const STOCK_DESTINO = 'booking-stock';
+/** Per flight: up to 3 attempts, exponential backoff with full jitter (ceilings 250 ms, 500 ms). */
+const RETRY_ATTEMPTS = 3;
+const RETRY_BASE_MS = 250;
+const RETRY_MAX_MS = 2_000;
+/** The circuit opens after this many failed flights (each already retried) in the rolling minute, and tries again after the reset. */
+const BREAKER_VOLUME = 10;
+const BREAKER_RESET_MS = 15_000;
+
+/** A 5xx/429 answer of Booking: a failure of the destination, retried and counted by the circuit. */
+class DestinoCaidoError extends Error {}
 
 interface StockService extends grpc.Client {
   PushStockUpdate(request: object, metadata: grpc.Metadata, options: grpc.CallOptions, callback: (error: grpc.ServiceError | null, ack?: { success: boolean; message: string }) => void): void;
@@ -311,15 +325,27 @@ export class StockPushService implements OnModuleInit, OnModuleDestroy {
     return sent;
   }
 
+  private bulkhead(): Bulkhead {
+    return bulkheads.obtener(STOCK_DESTINO, HTTP_CONCURRENCY, HTTP_CONCURRENCY * 2);
+  }
+
   private async httpPushOne(target: SafeTarget, item: FlightStock, headers: Record<string, string>): Promise<{ kind: 'ok' | 'refused' | 'error'; message: string }> {
     const body = JSON.stringify({ ...this.itemOf(item.vuelo), available_units: item.units });
+    // The absolute count is idempotent (it sets a value), so a failed call may be repeated: bulkhead > circuit > retry.
+    const send = async () => {
+      const response = await requestJson(target, 'POST', body, headers, { timeoutMs: HTTP_TIMEOUT_MS, maxResponseBytes: HTTP_MAX_RESPONSE_BYTES, destino: STOCK_DESTINO });
+      // A 5xx/429 is a failure of Booking (retried, counts for the circuit); any other answer is a business answer.
+      if (response.status >= 500 || response.status === 429 || response.status === 0) throw new DestinoCaidoError(`HTTP ${response.status}`);
+      return response;
+    };
     let answer;
     try {
-      answer = await requestJson(target, 'POST', body, headers, { timeoutMs: HTTP_TIMEOUT_MS, maxResponseBytes: HTTP_MAX_RESPONSE_BYTES });
+      answer = await this.bulkhead().ejecutar(() =>
+        circuitos.ejecutar(STOCK_DESTINO, () => conReintento(send, { intentos: RETRY_ATTEMPTS, baseMs: RETRY_BASE_MS, maxMs: RETRY_MAX_MS }), { esFallo: () => true, opciones: { volumen: BREAKER_VOLUME, resetMs: BREAKER_RESET_MS } }),
+      );
     } catch (error) {
       return { kind: 'error', message: error instanceof Error ? error.message : String(error) };
     }
-    if (answer.status >= 500 || answer.status === 429 || answer.status === 0) return { kind: 'error', message: `HTTP ${answer.status}` };
     let parsed: { success?: unknown; message?: unknown; error?: unknown } = {};
     try {
       parsed = JSON.parse(answer.body) as typeof parsed;

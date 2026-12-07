@@ -2,13 +2,28 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:ram_alliance_app/core/api/problem_details.dart';
+import 'package:ram_alliance_app/core/api/request_resilience.dart';
 import 'package:ram_alliance_app/core/api/wake_up_monitor.dart';
 import 'package:ram_alliance_app/core/config/app_config.dart';
+import 'package:ram_alliance_app/core/util/uuid.dart';
 
 const _skipAuthKey = 'skipAuth';
 const _idempotencyKey = 'idempotencyKey';
 const _wakeIdKey = '_wakeId';
+const _keepSessionKey = 'keepSessionOn401';
+const _correlationKey = '_correlationId';
+const _traceKey = '_traceId';
+
+/// `traceparent` en cada petición. En el navegador es una petición entre
+/// orígenes y la API debe listar `traceparent` en `allowedHeaders` de CORS:
+/// hasta entonces la web no lo envía (`--dart-define=SEND_TRACEPARENT=true`
+/// lo activa). En Android y Windows no hay CORS y siempre se envía.
+const _defaultSendTraceparent = bool.fromEnvironment(
+  'SEND_TRACEPARENT',
+  defaultValue: !kIsWeb,
+);
 
 /// Cliente HTTP de la API. Equivale a `frontend/src/api/client.ts`:
 ///
@@ -25,6 +40,8 @@ class ApiClient {
     required this._onUnauthorized,
     this._wakeUp,
     HttpClientAdapter? adapter,
+    Future<void> Function(Duration)? sleep,
+    bool sendTraceparent = _defaultSendTraceparent,
   }) : dio = Dio(
          BaseOptions(
            baseUrl: '${config.apiBase}/',
@@ -32,7 +49,9 @@ class ApiClient {
            receiveTimeout: const Duration(seconds: 60),
            headers: {'Accept': 'application/json'},
          ),
-       ) {
+       ),
+       _sleep = sleep ?? Future<void>.delayed,
+       _traceHeader = sendTraceparent {
     if (adapter != null) dio.httpClientAdapter = adapter;
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -47,6 +66,8 @@ class ApiClient {
   final String? Function() _readToken;
   final void Function() _onUnauthorized;
   final WakeUpMonitor? _wakeUp;
+  final Future<void> Function(Duration) _sleep;
+  final bool _traceHeader;
   var _nextId = 0;
 
   void _onRequest(RequestOptions options, RequestInterceptorHandler handler) {
@@ -60,6 +81,15 @@ class ApiClient {
     final key = options.extra[_idempotencyKey];
     if (key is String && key.isNotEmpty) {
       options.headers['Idempotency-Key'] = key;
+    }
+    final correlationId = options.extra[_correlationKey] as String?;
+    options.headers['X-Correlation-Id'] = correlationId ?? generateUuid();
+    if (_traceHeader) {
+      final traceId = options.extra[_traceKey] as String?;
+      options.headers['traceparent'] = traceparentOf(
+        traceId ?? newTraceId(),
+        newSpanId(),
+      );
     }
     final id = _nextId++;
     options.extra[_wakeIdKey] = id;
@@ -98,7 +128,8 @@ class ApiClient {
       );
       problem = problem0;
       final skipAuth = error.requestOptions.extra[_skipAuthKey] == true;
-      if (status == 401 && !skipAuth) _onUnauthorized();
+      final keep = error.requestOptions.extra[_keepSessionKey] == true;
+      if (status == 401 && !skipAuth && !keep) _onUnauthorized();
     }
     handler.reject(
       DioException(
@@ -127,6 +158,12 @@ class ApiClient {
 
   /// Hace la petición y devuelve el cuerpo JSON (o `null` si no hay: 204).
   ///
+  /// Reintenta (hasta [maxAutoRetries] veces, con espera exponencial y jitter)
+  /// los fallos transitorios de un GET/HEAD o de una llamada con
+  /// [idempotencyKey], siempre con la misma clave y los mismos identificadores
+  /// de correlación y traza. [onRetry] recibe el número de intento que
+  /// empieza (2 = primer reintento).
+  ///
   /// Lanza [ProblemDetails] ante cualquier fallo.
   Future<Object?> request(
     String method,
@@ -135,34 +172,62 @@ class ApiClient {
     Map<String, Object?>? query,
     String? idempotencyKey,
     bool skipAuth = false,
+    bool keepSessionOn401 = false,
+    void Function(int attempt)? onRetry,
   }) async {
-    try {
-      final response = await dio.request<Object?>(
-        path.replaceFirst(RegExp('^/+'), ''),
-        data: body,
-        queryParameters: query,
-        options: Options(
-          method: method,
-          extra: {
-            if (skipAuth) _skipAuthKey: true,
-            _idempotencyKey: ?idempotencyKey,
-          },
-        ),
-      );
-      final data = response.data;
-      if (data is String) {
-        if (data.isEmpty) return null;
-        try {
-          return jsonDecode(data);
-        } on FormatException {
-          return null;
+    final hasKey = idempotencyKey != null && idempotencyKey.isNotEmpty;
+    final extra = <String, Object?>{
+      if (skipAuth) _skipAuthKey: true,
+      if (keepSessionOn401) _keepSessionKey: true,
+      _idempotencyKey: ?idempotencyKey,
+      _correlationKey: generateUuid(),
+      _traceKey: newTraceId(),
+    };
+    var retries = 0;
+    while (true) {
+      try {
+        final response = await dio.request<Object?>(
+          path.replaceFirst(RegExp('^/+'), ''),
+          data: body,
+          queryParameters: query,
+          options: Options(method: method, extra: Map.of(extra)),
+        );
+        final data = response.data;
+        if (data is String) {
+          if (data.isEmpty) return null;
+          try {
+            return jsonDecode(data);
+          } on FormatException {
+            return null;
+          }
         }
+        return data;
+      } on DioException catch (e) {
+        final error = e.error;
+        final problem = error is ProblemDetails ? error : null;
+        if (retries < maxAutoRetries &&
+            shouldRetry(
+              method: method,
+              hasIdempotencyKey: hasKey,
+              error: e,
+              responseCode: problem?.code,
+              responseTitle: problem?.title,
+            )) {
+          retries++;
+          await _sleep(
+            retryDelayFor(
+              retries,
+              retryAfter: parseRetryAfter(
+                e.response?.headers.value('retry-after'),
+              ),
+            ),
+          );
+          onRetry?.call(retries + 1);
+          continue;
+        }
+        if (problem != null) throw problem;
+        throw ProblemDetails.unavailable();
       }
-      return data;
-    } on DioException catch (e) {
-      final error = e.error;
-      if (error is ProblemDetails) throw error;
-      throw ProblemDetails.unavailable();
     }
   }
 
@@ -196,11 +261,15 @@ class ApiClient {
     Object? body,
     String? idempotencyKey,
     bool skipAuth = false,
+    bool keepSessionOn401 = false,
+    void Function(int attempt)? onRetry,
   }) => request(
     'POST',
     path,
     body: body,
     idempotencyKey: idempotencyKey,
     skipAuth: skipAuth,
+    keepSessionOn401: keepSessionOn401,
+    onRetry: onRetry,
   );
 }

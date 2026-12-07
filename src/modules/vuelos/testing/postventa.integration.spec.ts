@@ -5,6 +5,7 @@ import { INestApplication } from '@nestjs/common';
 import request = require('supertest');
 import { DataSource, In } from 'typeorm';
 import { TokenService } from '../auth/token.service';
+import { circuitos } from '../common/circuitos';
 import { signWebhookBody } from '../common/safe-http';
 import { Booking } from '../entities/booking.entity';
 import { CancellationQuote } from '../entities/cancellation-quote.entity';
@@ -352,6 +353,9 @@ describeIntegration('After-sale (baggage, date change, cancellation, check-in) a
 });
 
 describeIntegration('Webhook delivery against a local receiver', () => {
+  // The circuit registry is process-wide and the dispatcher's clock is simulated: a circuit opened by an earlier test must not hold back the next one.
+  beforeEach(() => circuitos.limpiar());
+
   let ctx: IntegrationApp;
   let app: INestApplication;
   let ds: DataSource;
@@ -467,6 +471,7 @@ describeIntegration('Webhook delivery against a local receiver', () => {
     const dispatcher = app.get(WebhookDispatcherService);
     let when = Date.now();
     for (let i = 0; i < 7; i++) {
+      circuitos.limpiar(); // simulated hours pass between rounds, the circuit works on the real clock
       await dispatcher.process(new Date(when));
       when += 7 * 3_600_000; // longer than the longest delay
     }

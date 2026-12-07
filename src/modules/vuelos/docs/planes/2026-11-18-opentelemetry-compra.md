@@ -4,7 +4,7 @@
 - **Agente:** Claude Code Desktop
 - **Área:** backend/BD
 - **Rama:** `vuelos`
-- **Estado:** propuesta, sin implementar. Bloqueada por la decisión del backend de trazas (ver "Riesgos y decisiones abiertas").
+- **Estado:** implementado (2026-12-07, dentro de `2026-12-07-rda3-semanas-12-16.md`): Jaeger local por perfil `observabilidad`; Azure sin cambios.
 
 ## Objetivo
 

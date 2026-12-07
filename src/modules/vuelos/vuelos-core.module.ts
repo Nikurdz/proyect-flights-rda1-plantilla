@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { TokenService } from './auth/token.service';
 import { AirportZones } from './common/airport-zones';
+import { configurarCaos } from './common/caos';
 import { FieldCipher } from './common/cifrado';
 import { DomainEventBus } from './common/domain-event-bus';
 import { VUELOS_CONFIG, VuelosConfig, loadVuelosConfig } from './common/vuelos-config';
@@ -78,7 +79,15 @@ import { WebhooksService } from './services/webhooks.service';
   ],
   providers: [
     // Validated once at boot: a bad env var stops the app with a readable message.
-    { provide: VUELOS_CONFIG, inject: [ConfigService], useFactory: loadVuelosConfig },
+    {
+      provide: VUELOS_CONFIG,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): VuelosConfig => {
+        const validated = loadVuelosConfig(config);
+        configurarCaos(validated.chaos); // chaos injection (off by default, refused in production)
+        return validated;
+      },
+    },
     {
       // Entities encrypt personal data through static transformers, so the key is installed once
       // here; nothing can be written before the module (and its validated config) is up.

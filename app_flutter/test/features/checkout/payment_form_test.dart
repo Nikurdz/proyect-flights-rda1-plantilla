@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ram_alliance_app/core/api/models/oferta.dart';
 import 'package:ram_alliance_app/core/api/models/orden.dart';
+import 'package:ram_alliance_app/core/auth/session_controller.dart';
 import 'package:ram_alliance_app/core/time/ecuador_time.dart';
 import 'package:ram_alliance_app/features/checkout/domain/checkout_logic.dart';
 import 'package:ram_alliance_app/features/checkout/presentation/card_fieldset.dart';
@@ -236,8 +237,14 @@ void main() {
     'tras un fallo de red el mismo pago reutiliza la clave de idempotencia',
     (tester) async {
       var n = 0;
+      // Tres intentos (uno y dos reintentos automáticos) caen; el cuarto pasa.
       final api = _Api(
-        compra: [networkDown, (_) => jsonResponse(_orden, status: 201)],
+        compra: [
+          networkDown,
+          networkDown,
+          networkDown,
+          (_) => jsonResponse(_orden, status: 201),
+        ],
       );
       OrdenView? paid;
       final (_, adapter) = await pumpHost(
@@ -254,20 +261,88 @@ void main() {
       );
       await _fillCard(tester, '4111111111111111');
       await _pay(tester);
-      expect(find.text('No se pudo completar el pago'), findsOneWidget);
+      // Un fallo transitorio no es un pago rechazado: avisa que puede seguir
+      // procesándose y deja reintentar el mismo pago.
+      expect(find.text('No pudimos confirmar tu pago'), findsOneWidget);
+      expect(find.text('No se pudo completar el pago'), findsNothing);
       expect(paid, isNull);
+      expect(callsTo(adapter, 'POST', 'compra'), hasLength(3));
 
-      // El código se borra tras el fallo; se vuelve a escribir y se reintenta.
-      await tester.enterText(find.byKey(const ValueKey('card-cvv')), '123');
-      await _pay(tester);
+      await tester.tap(find.text('Reintentar el pago'));
+      await tester.pumpAndSettle();
 
       final keys = [
         for (final r in callsTo(adapter, 'POST', 'compra'))
           r.headers['Idempotency-Key'],
       ];
-      expect(keys, hasLength(2));
-      expect(keys.first, keys.last, reason: 'el mismo pago, la misma clave');
+      expect(keys, hasLength(4));
+      expect(
+        keys.toSet(),
+        hasLength(1),
+        reason: 'el mismo pago, la misma clave',
+      );
       expect(paid?.numeroOrden, 'ORD-TEST');
+    },
+  );
+
+  testWidgets('un 503 se recupera solo y muestra el reintento', (tester) async {
+    final api = _Api(
+      compra: [
+        (_) => problem(503, 'SERVICE_UNAVAILABLE'),
+        (_) => jsonResponse(_orden, status: 201),
+      ],
+    );
+    OrdenView? paid;
+    final (_, adapter) = await pumpHost(
+      tester,
+      PaymentForm(
+        oferta: _oferta,
+        card: card(),
+        onSuccess: (o) => paid = o,
+        onBack: () {},
+        onOfferUpdated: (_) {},
+      ),
+      api: api.call,
+    );
+    await _fillCard(tester, '4111111111111111');
+    await _pay(tester);
+    expect(callsTo(adapter, 'POST', 'compra'), hasLength(2));
+    expect(find.text('No pudimos confirmar tu pago'), findsNothing);
+    expect(paid?.numeroOrden, 'ORD-TEST');
+  });
+
+  testWidgets(
+    'un 401 en la compra no es un pago fallido: ofrece recuperar la orden',
+    (tester) async {
+      final api = _Api(compra: [(_) => problem(401, 'UNAUTHORIZED')]);
+      final (container, adapter) = await pumpHost(
+        tester,
+        PaymentForm(
+          oferta: _oferta,
+          card: card(),
+          onSuccess: (_) {},
+          onBack: () {},
+          onOfferUpdated: (_) {},
+        ),
+        api: api.call,
+        token: makeJwt(),
+      );
+      await _fillCard(tester, '4111111111111111');
+      await _pay(tester);
+
+      expect(
+        find.text('Tu sesión expiró; tu compra pudo haberse completado'),
+        findsOneWidget,
+      );
+      expect(find.text('No se pudo completar el pago'), findsNothing);
+      expect(find.text('Recuperar mi orden'), findsOneWidget);
+      expect(find.text('Iniciar sesión'), findsOneWidget);
+      expect(
+        container.read(sessionProvider).token,
+        isNotNull,
+        reason: 'la pantalla no pierde la sesión',
+      );
+      expect(callsTo(adapter, 'POST', 'compra'), hasLength(1));
     },
   );
 

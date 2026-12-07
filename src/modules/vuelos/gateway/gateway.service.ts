@@ -6,7 +6,9 @@ import { Repository } from 'typeorm';
 import type { AuthClaims } from '../auth/token.service';
 import { ProblemDetailsException } from '../common/problem-details.exception';
 import { toIso } from '../common/date.util';
+import { FlightStatusParamDto, FlightStatusQueryDto } from '../dto/flight-status.dto';
 import { CheckInService } from '../services/check-in.service';
+import { FlightStatusService } from '../services/flight-status.service';
 import { SearchService } from '../services/search.service';
 import { money } from '../ecommerce/common/moneda.util';
 import { Factura } from '../ecommerce/facturacion/entities/factura.entity';
@@ -24,6 +26,7 @@ import {
   AuditoriaTransaccionGql,
   CatalogoUnificadoGql,
   CheckInGql,
+  EstadoVueloGql,
   FacturaGql,
   MisReservasGql,
   ReservarExperienciaInputGql,
@@ -40,6 +43,7 @@ export const RUTAS = {
   reservar: 'experiencias.reservar',
   cancelar: 'experiencias.cancelar',
   checkIn: 'checkin.digital',
+  estadoVuelo: 'vuelos.estado',
 } as const;
 
 const exigir = (auth: AuthClaims | null): AuthClaims => {
@@ -89,6 +93,7 @@ export class GatewayService implements OnModuleInit {
     private readonly reservas: ReservasExternasService,
     private readonly ordenes: OrdenesService,
     private readonly checkInService: CheckInService,
+    private readonly flightStatus: FlightStatusService,
     @InjectRepository(Factura) private readonly facturas: Repository<Factura>,
     @InjectRepository(Orden) private readonly ordenesRepo: Repository<Orden>,
     @InjectRepository(ReservaExterna) private readonly reservasRepo: Repository<ReservaExterna>,
@@ -106,6 +111,15 @@ export class GatewayService implements OnModuleInit {
     this.esb.registrar(RUTAS.reservar, (e: { experienciaId: string; input: ReservarExperienciaInputGql; idempotencyKey: string }, auth) => this.reservar(exigir(auth), e));
     this.esb.registrar(RUTAS.cancelar, (e: { reservaId: string; motivo?: string; idempotencyKey: string }, auth) => this.cancelar(exigir(auth), e));
     this.esb.registrar(RUTAS.checkIn, (e: { bookingId: string }, auth) => this.checkIn(exigir(auth), e.bookingId));
+    // Public, like the REST route it mirrors: the twin flow of `GET /flights/:flightNumber/status` (see scripts/comparar-esb-directo.ts).
+    this.esb.registrar(RUTAS.estadoVuelo, (e: { flightNumber: string; date?: string }) => this.estadoVuelo(e));
+  }
+
+  /** The same service as the REST v1 route `GET /flights/:flightNumber/status`, validated with its DTO rules. */
+  async estadoVuelo(e: { flightNumber: string; date?: string }): Promise<EstadoVueloGql> {
+    const param = await validarComo(FlightStatusParamDto, { flightNumber: e.flightNumber });
+    const query = await validarComo(FlightStatusQueryDto, e.date ? { date: e.date } : {});
+    return (await this.flightStatus.getStatus(param.flightNumber, query.date)) as EstadoVueloGql;
   }
 
   async catalogoUnificado(e: { origen?: string; destino?: string; fecha?: string; q?: string; limite?: number }): Promise<CatalogoUnificadoGql> {

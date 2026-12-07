@@ -22,6 +22,7 @@ export interface FieldProblem {
 export class ProblemDetailsError extends Error {
   public readonly status: number;
   public readonly code: string;
+  public readonly title?: string;
   public readonly invalidParams: FieldProblem[];
   public readonly correlationId?: string;
 
@@ -31,6 +32,7 @@ export class ProblemDetailsError extends Error {
     this.name = 'ProblemDetailsError';
     this.status = status;
     this.code = payload.code || 'UNKNOWN_ERROR';
+    this.title = payload.title;
     this.invalidParams = (payload.invalidParams || []).map(toFieldProblem);
     this.correlationId = correlationId;
   }

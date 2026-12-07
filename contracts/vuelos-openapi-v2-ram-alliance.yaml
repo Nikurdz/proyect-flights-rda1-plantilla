@@ -73,7 +73,7 @@ info:
     | Check-in repetido | 409 | **200 idempotente** (no cambia nada). Cierra a la hora de salida si el nodo corre con `CHECKIN_CLOSES_HOURS=0` |
     | Cancelación sin `quoteId` | solo SAGA/FLIGHT | también `CUSTOMER_REQUEST`: se cotiza y aplica en el acto |
     | Límite de tasa de `search` | por `X-Device-Fingerprint` | por IP |
-    | `health.circuit_breaker_estado` | real | siempre `CLOSED` |
+    | `health.circuit_breaker_estado` | real | peor estado real de los circuit breakers del nodo (stock push a Booking) |
     | `aircraft` en operaciones | modelo | `null` |
     | Asientos del hold | el hold no recibe asientos | `HoldRequest.assignedSeats` (opcional) aparta asientos concretos: salen `HELD` en el mapa mientras el hold está activo. Un hold sin `assignedSeats` solo descuenta cupo y no marca ningún asiento |
     | Asientos | con costo opcional | gratis; `payment` se acepta pero no se usa |
@@ -146,7 +146,7 @@ paths:
         Consumido por el Monitor de Nodos de Booking. Responde **200** si el nodo está `HEALTHY` o `DEGRADED` y **503**
         si está `DOWN`. Debe responder en menos de 1 s y no requiere token. Usa los mismos campos que el resto de verticales.
 
-        **Nota de implementación (RAM Alliance):** `circuit_breaker_estado` es siempre `CLOSED`. `status` es `DOWN` (503) si la base de datos no responde y `DEGRADED` si tarda más de 1 s.
+        **Nota de implementación (RAM Alliance):** `circuit_breaker_estado` refleja el estado real de los circuit breakers del nodo hacia sus dependencias (envío de stock a Booking); los de suscriptores de webhooks no cuentan. `status` es `DOWN` (503) si la base de datos no responde y `DEGRADED` si tarda más de 1 s.
       security: []
       parameters:
         - $ref: '#/components/parameters/CorrelationId'

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import request = require('supertest');
 import { DataSource } from 'typeorm';
+import { circuitos } from '../common/circuitos';
 import { seedEcommerce } from '../ecommerce/seed/ecommerce.seed';
 import { WebhookDelivery } from '../entities/webhook-delivery.entity';
 import { seedFlights } from '../seed/flights.seed';
@@ -26,6 +27,9 @@ const minor = (amount: string): number => Math.round(Number(amount) * 100);
  * and the admin view of the webhooks it should receive.
  */
 describeIntegration('Booking test session: reconciliation, cancellation event and admin webhooks against a real Postgres', () => {
+  // The circuit registry is process-wide and the dispatcher's clock is simulated: a circuit opened by an earlier test must not hold back the next one.
+  beforeEach(() => circuitos.limpiar());
+
   let ctx: IntegrationApp;
   let app: INestApplication;
   let ds: DataSource;
@@ -174,6 +178,7 @@ describeIntegration('Booking test session: reconciliation, cancellation event an
     let now = Date.now();
     for (let run = 0; run < 200 && (await repo.findOneByOrFail({ deliveryId: confirmed.deliveryId })).status !== 'DEAD'; run++) {
       now += 24 * 3_600_000;
+      circuitos.limpiar(); // simulated hours pass between rounds, the circuit works on the real clock
       await dispatcher.process(new Date(now));
     }
     const dead = await api().get('/api/v1/admin/webhooks/entregas').query({ estado: 'DEAD', tipo: 'booking.confirmed', owner: `partner:${CLIENT}` }).set(bearer(adminToken)).expect(200);

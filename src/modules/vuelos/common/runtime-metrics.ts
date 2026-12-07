@@ -47,6 +47,8 @@ export class RuntimeMetrics {
   private deadLetters = 0;
   /** Messages waiting in the dead-letter queue, as last read from the broker (null = never read). */
   private dlqMessages: number | null = null;
+  /** Webhook deliveries in DEAD, as last counted by the dispatcher (null = never counted). */
+  private webhooksDead: number | null = null;
 
   recordRequest(method: string, route: string, status: number, durationMs: number): void {
     this.requests += 1;
@@ -86,6 +88,10 @@ export class RuntimeMetrics {
     this.dlqMessages = count;
   }
 
+  setWebhooksDead(count: number): void {
+    this.webhooksDead = count;
+  }
+
   /** Raw counters for the Prometheus exposition (common/prometheus-metrics.ts). */
   counters() {
     return {
@@ -97,6 +103,7 @@ export class RuntimeMetrics {
       rateLimited: this.rateLimited,
       deadLetters: this.deadLetters,
       dlqMessages: this.dlqMessages,
+      webhooksDead: this.webhooksDead,
     };
   }
 

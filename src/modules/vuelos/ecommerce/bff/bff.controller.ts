@@ -1,10 +1,12 @@
-import { Get, HttpStatus, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Get, Headers, HttpStatus, Param, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiProduces, ApiResponse } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { CurrentAuth, JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { Roles, RolesGuard } from '../../auth/roles.guard';
 import type { AuthClaims } from '../../auth/token.service';
 import { ApiProblemResponses } from '../../common/api-problem-responses';
 import { ProblemController } from '../../common/problem-controller';
+import { negociar, ordenAFlightReservation, ordenAHal, responderNegociado, TIPOS_NEGOCIABLES } from '../interop/representaciones';
 import { HistorialOrdenesQueryDto, OrdenParamDto } from '../ordenes/dto/ordenes.dto';
 import { BffOrdenesService } from './bff-ordenes.service';
 import { ExpedienteOrdenDto, MovilOrdenDto, MovilOrdenesPaginaDto, WebOrdenDto } from './dto/bff.dto';
@@ -51,12 +53,16 @@ export class WebOrdenesController {
   @Get(':numero')
   @ApiOperation({
     summary: 'Detalle completo de una orden propia (web)',
-    description: 'La vista de la orden más el desglose de importes, la factura, el estado actual de cada vuelo y las acciones con su enlace. Una orden ajena responde 404.',
+    description: 'La vista de la orden más el desglose de importes, la factura, el estado actual de cada vuelo y las acciones con su enlace. Una orden ajena responde 404. ' +
+      'Si el estado de vuelo no está disponible, la orden se devuelve igual con `estadoVuelo: null`, `degradado: true` y `motivo`. ' +
+      'Con `Accept: application/ld+json` responde un FlightReservation de schema.org (sin datos personales); con `application/hal+json`, HAL.',
   })
+  @ApiProduces(...TIPOS_NEGOCIABLES)
   @ApiResponse({ status: 200, type: WebOrdenDto })
   @ApiProblemResponses(BAD_REQUEST, UNAUTHORIZED, NOT_FOUND)
-  detalle(@CurrentAuth() auth: AuthClaims, @Param() params: OrdenParamDto) {
-    return this.bff.webDetalle(auth, params.numero);
+  async detalle(@CurrentAuth() auth: AuthClaims, @Param() params: OrdenParamDto, @Headers('accept') accept: string | undefined, @Res({ passthrough: true }) res: Response) {
+    const orden = await this.bff.webDetalle(auth, params.numero);
+    return responderNegociado(negociar(accept), res, orden, { ld: () => ordenAFlightReservation(orden), hal: () => ordenAHal(orden) });
   }
 }
 

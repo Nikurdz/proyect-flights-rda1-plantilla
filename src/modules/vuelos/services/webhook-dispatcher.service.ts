@@ -4,6 +4,8 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { AirportZones } from '../common/airport-zones';
 import { toZonedBody } from '../common/zoned-time';
+import { CircuitoAbiertoError, circuitos } from '../common/circuitos';
+import { BulkheadLlenoError, bulkheads } from '../common/resiliencia';
 import { runtimeMetrics } from '../common/runtime-metrics';
 import { postJson, resolveSafeTarget, signWebhookBody, signWebhookBodyV2 } from '../common/safe-http';
 import { VUELOS_CONFIG, VuelosConfig } from '../common/vuelos-config';
@@ -23,6 +25,24 @@ const LEASE_MS = 60_000;
 /** Wait before the retry after the n-th failed attempt: 1 min, 5 min, 30 min, 2 h, 6 h; then the delivery is dead. */
 export const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 3_600_000, 6 * 3_600_000];
 
+/** Per receiver host: concurrent deliveries and waiting ones (beyond that the delivery is deferred, not counted as an attempt). */
+const HOST_CONCURRENCY = 2;
+const HOST_QUEUE = 20;
+/** Per receiver host circuit: opens after 5 failed deliveries in the rolling minute, one trial after 30 s. */
+const BREAKER_VOLUME = 5;
+const BREAKER_RESET_MS = 30_000;
+/** A delivery held back by an open circuit or a full bulkhead is looked at again after this long. */
+const DEFER_MS = 30_000;
+const DEAD_CHECK_EVERY_MS = 5 * 60_000;
+const DEAD_ALERT_THRESHOLD_DEFAULT = 10;
+
+/** The receiver did not answer or answered 5xx: a failure of the destination (counts for its circuit). */
+class ReceptorCaidoError extends Error {
+  constructor(readonly status: number) {
+    super(`the receiver answered ${status}`);
+  }
+}
+
 export interface DispatchResult {
   delivered: number;
   failed: number;
@@ -40,6 +60,7 @@ export class WebhookDispatcherService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WebhookDispatcherService.name);
   private timer?: NodeJS.Timeout;
   private running = false;
+  private ultimaRevisionMuertas = 0;
 
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
@@ -65,10 +86,12 @@ export class WebhookDispatcherService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     const startedAt = Date.now();
     try {
-      for (const delivery of await this.claimDue(now)) {
-        const outcome = await this.attempt(delivery, now);
-        result[outcome] += 1;
-      }
+      // In parallel: the per-host bulkhead bounds each receiver, so a slow one does not hold up the others.
+      const settled = await Promise.allSettled((await this.claimDue(now)).map((delivery) => this.attempt(delivery, now)));
+      for (const s of settled) if (s.status === 'fulfilled') result[s.value] += 1;
+      const failure = settled.find((s): s is PromiseRejectedResult => s.status === 'rejected');
+      if (failure) throw failure.reason;
+      await this.revisarMuertas(result.dead > 0);
       runtimeMetrics.recordJob('webhook-dispatcher', { durationMs: Date.now() - startedAt, result: { ...result } });
     } catch (error) {
       runtimeMetrics.recordJob('webhook-dispatcher', { durationMs: Date.now() - startedAt, error: error instanceof Error ? error.message : String(error) });
@@ -77,6 +100,24 @@ export class WebhookDispatcherService implements OnModuleInit, OnModuleDestroy {
       this.running = false;
     }
     return result;
+  }
+
+  /**
+   * Counts the DEAD deliveries (gauge `vuelos_webhooks_dead`) and warns `webhook.dead.alerta` above the threshold, like the
+   * dead-letter queue alert. Read when a delivery just died and otherwise at most every 5 minutes. Never throws.
+   */
+  private async revisarMuertas(forzar: boolean): Promise<void> {
+    const ahora = Date.now();
+    if (!forzar && ahora - this.ultimaRevisionMuertas < DEAD_CHECK_EVERY_MS) return;
+    this.ultimaRevisionMuertas = ahora;
+    try {
+      const muertas = await this.dataSource.getRepository(WebhookDelivery).count({ where: { status: 'DEAD' } });
+      runtimeMetrics.setWebhooksDead(muertas);
+      const umbral = this.config.webhooks.deadAlertThreshold ?? DEAD_ALERT_THRESHOLD_DEFAULT;
+      if (muertas > umbral) this.logger.warn(JSON.stringify({ evento: 'webhook.dead.alerta', entregasMuertas: muertas, umbral }));
+    } catch {
+      // The alert must never break the dispatcher.
+    }
   }
 
   /** Due deliveries, leased to this run. */
@@ -112,27 +153,43 @@ export class WebhookDispatcherService implements OnModuleInit, OnModuleDestroy {
     try {
       // Resolved again at every attempt: an address that turned private since registration is refused.
       const target = await resolveSafeTarget(subscription.url, this.config.webhooks.allowPrivateHosts);
+      const destino = `webhook:${target.url.host}`;
       const timestamp = String(Math.floor(now.getTime() / 1000));
       // Contract v2 subscribers get a structured CloudEvent signed over the body; v1.5 ones keep `timestamp.body`.
       const v2 = subscription.apiVersion === 2;
       // v2 instants go out with their real offset (the stored payload stays in UTC); converted BEFORE signing, the HMAC covers what is sent.
       const body = JSON.stringify(v2 ? await toZonedBody(delivery.payload, this.airportZones) : delivery.payload);
-      const response = await postJson(
-        target,
-        body,
-        {
-          'User-Agent': 'RAM-Alliance-Webhooks/1',
-          'X-Webhook-Id': delivery.deliveryId,
-          'X-Webhook-Event': delivery.eventType,
-          'X-Webhook-Timestamp': timestamp,
-          'X-Webhook-Signature': v2 ? signWebhookBodyV2(subscription.secret, body) : signWebhookBody(subscription.secret, timestamp, body),
-          ...(v2 ? { 'Content-Type': 'application/cloudevents+json', 'X-Correlation-Id': String((delivery.payload as { correlationid?: string }).correlationid ?? '') } : {}),
-        },
-        { timeoutMs: REQUEST_TIMEOUT_MS, maxResponseBytes: MAX_RESPONSE_BYTES },
+      const headers = {
+        'User-Agent': 'RAM-Alliance-Webhooks/1',
+        'X-Webhook-Id': delivery.deliveryId,
+        'X-Webhook-Event': delivery.eventType,
+        'X-Webhook-Timestamp': timestamp,
+        'X-Webhook-Signature': v2 ? signWebhookBodyV2(subscription.secret, body) : signWebhookBody(subscription.secret, timestamp, body),
+        ...(v2 ? { 'Content-Type': 'application/cloudevents+json', 'X-Correlation-Id': String((delivery.payload as { correlationid?: string }).correlationid ?? '') } : {}),
+      };
+      // Per host: a bulkhead (a slow subscriber holds only its own slots) and a circuit (a dead one is not called again for a while).
+      const response = await bulkheads.obtener(destino, HOST_CONCURRENCY, HOST_QUEUE).ejecutar(() =>
+        circuitos.ejecutar(
+          destino,
+          async () => {
+            const answer = await postJson(target, body, headers, { timeoutMs: REQUEST_TIMEOUT_MS, maxResponseBytes: MAX_RESPONSE_BYTES, destino: 'webhooks' });
+            // Only a failure of the receiver (no answer, 5xx) counts for the circuit; a 4xx is its business answer.
+            if (answer.status >= 500 || answer.status === 0) throw new ReceptorCaidoError(answer.status);
+            return answer;
+          },
+          { opciones: { volumen: BREAKER_VOLUME, resetMs: BREAKER_RESET_MS } },
+        ),
       );
       statusCode = response.status;
       if (response.status < 200 || response.status >= 300) error = `the receiver answered ${response.status}`;
     } catch (e) {
+      if (e instanceof CircuitoAbiertoError || e instanceof BulkheadLlenoError) {
+        // Nothing was sent: the attempt does not count against the retry schedule; look again soon.
+        delivery.attempts -= 1;
+        await repo.update({ deliveryId: delivery.deliveryId }, { lastError: e.message.slice(0, 300), nextAttemptAt: new Date(now.getTime() + DEFER_MS) });
+        return 'failed';
+      }
+      if (e instanceof ReceptorCaidoError) statusCode = e.status || null;
       error = e instanceof Error ? e.message : String(e);
     }
 

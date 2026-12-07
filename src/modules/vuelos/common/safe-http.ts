@@ -3,6 +3,7 @@ import { promises as dns } from 'node:dns';
 import * as http from 'node:http';
 import * as https from 'node:https';
 import { isIP } from 'node:net';
+import { inyectarCaos } from './caos';
 
 /**
  * Outbound HTTP for webhook deliveries. The URL is chosen by whoever registers the webhook, so the server must
@@ -108,13 +109,14 @@ export interface HttpResult {
  * A JSON request (any method) to a target already validated by resolveSafeTarget, connecting to its resolved address.
  * Same protections as `postJson`; it returns the (bounded) body so the caller can read the answer.
  */
-export function requestJson(
+export async function requestJson(
   target: SafeTarget,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   body: string | null,
   headers: Record<string, string>,
-  options: { timeoutMs: number; maxResponseBytes: number },
+  options: { timeoutMs: number; maxResponseBytes: number; destino?: string },
 ): Promise<HttpResult> {
+  if (options.destino) await inyectarCaos(options.destino);
   const { url } = target;
   const secure = url.protocol === 'https:';
   const transport = secure ? https : http;
@@ -157,12 +159,13 @@ export function requestJson(
 }
 
 /** POSTs JSON to a target already validated by resolveSafeTarget, connecting to its resolved address. */
-export function postJson(
+export async function postJson(
   target: SafeTarget,
   body: string,
   headers: Record<string, string>,
-  options: { timeoutMs: number; maxResponseBytes: number },
+  options: { timeoutMs: number; maxResponseBytes: number; destino?: string },
 ): Promise<PostResult> {
+  if (options.destino) await inyectarCaos(options.destino);
   const { url } = target;
   const secure = url.protocol === 'https:';
   const transport = secure ? https : http;

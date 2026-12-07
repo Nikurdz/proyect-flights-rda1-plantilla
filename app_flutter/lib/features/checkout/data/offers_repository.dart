@@ -147,11 +147,16 @@ class OffersRepository {
     required String marca,
     required int cuotas,
     required String idempotencyKey,
+    void Function(int attempt)? onRetry,
   }) async => OrdenView.fromJson(
     asJsonMap(
       await _api.post(
         'ofertas/$id/compra',
         idempotencyKey: idempotencyKey,
+        // Un 401 en plena compra no cierra la sesión: la pantalla explica que
+        // la compra pudo completarse y deja recuperar la orden.
+        keepSessionOn401: true,
+        onRetry: onRetry,
         body: {
           'medio': {'tipo': 'TARJETA', 'token': token, 'marca': marca},
           'cuotas': cuotas,

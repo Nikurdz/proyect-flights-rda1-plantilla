@@ -32,6 +32,65 @@ Future<void> _type(WidgetTester tester, String key, String text) async {
   await tester.pump();
 }
 
+/// La compra de invitado desde los resultados hasta dejar la tarjeta escrita
+/// (sin pulsar «Pagar»).
+Future<ProviderContainer> _fillPurchaseUntilCard(
+  WidgetTester tester,
+  E2eLauncher launch,
+  E2eApi api,
+) async {
+  final container = await launch(
+    tester,
+    api,
+    location:
+        '/resultados?origin=UIO&destination=GYE&outbound=2030-06-15'
+        '&trip=OW&adt=1&cabin=ECONOMY&sort=RECOMENDADO',
+  );
+  // 1. Resultados: elegir vuelo y tarifa.
+  expect(find.bySemanticsLabel(RegExp('Elegir vuelo RA100, 09:30')), findsOne);
+  await _tap(tester, find.text('Elegir')); // el botón del primer vuelo
+  expect(find.bySemanticsLabel(RegExp('Elegir tarifa Basic')), findsOne);
+  expect(find.bySemanticsLabel(RegExp('Elegir tarifa Light')), findsOne);
+  await _tap(tester, find.bySemanticsLabel(RegExp('Elegir tarifa Basic')));
+
+  // 2. La compra abre una sesión de invitado y arma la oferta.
+  expect(_where(container), '/checkout/${E2eApi.offerId}');
+  expect(find.text('Pasajeros y contacto'), findsOneWidget);
+  expect(api.log, containsAll(['POST /auth/invitado', 'POST /ofertas']));
+
+  // 3. Pasajeros y contacto (1712345675: cédula con dígito verificador).
+  await _type(tester, 'pax-0-nombres', 'Ana María');
+  await _type(tester, 'pax-0-apellidos', 'Pérez Gómez');
+  await _type(tester, 'pax-0-nacimiento', '15/05/1990');
+  await _type(tester, 'pax-0-docnumero', '1712345675');
+  await _type(tester, 'contacto-correo', 'ana.perez@example.com');
+  await _type(tester, 'contacto-telefono', '+593 99 123 4567');
+  await _tap(tester, find.text('Continuar a facturación'));
+
+  // 4. Facturación: se copian los datos del pasajero 1.
+  expect(find.text('Datos de facturación'), findsOneWidget);
+  await _tap(tester, find.text('Usar datos del pasajero 1'));
+  await _type(tester, 'bill-direccion', 'Av. Amazonas N23-45 y Wilson');
+  await _tap(tester, find.text('Continuar a condiciones'));
+
+  // 5. Condiciones: nada avanza hasta marcar las tres casillas.
+  expect(find.text('Condiciones del viaje'), findsOneWidget);
+  expect(find.text('Marca las 3 casillas para continuar.'), findsOne);
+  for (final box in find.byType(Checkbox).evaluate().toList()) {
+    await _tap(tester, find.byWidget(box.widget));
+  }
+  expect(find.text('Marca las 3 casillas para continuar.'), findsNothing);
+  await _tap(tester, find.text('Continuar al pago'));
+
+  // 6. Pago simulado: se aprueba y no se envía el número de tarjeta.
+  expect(find.text('Pagar y emitir mis boletos'), findsOneWidget);
+  await _type(tester, 'card-number', '4111111111111111');
+  await _type(tester, 'card-holder', 'ANA PEREZ');
+  await _type(tester, 'card-expiry', '1235');
+  await _type(tester, 'card-cvv', '123');
+  return container;
+}
+
 /// Define los grupos de escenarios con el arnés [launch].
 void defineE2eScenarios(E2eLauncher launch) {
   group('Búsqueda de vuelos', () {
@@ -70,59 +129,7 @@ void defineE2eScenarios(E2eLauncher launch) {
     ) async {
       final semantics = tester.ensureSemantics();
       final api = E2eApi();
-      final container = await launch(
-        tester,
-        api,
-        location:
-            '/resultados?origin=UIO&destination=GYE&outbound=2030-06-15'
-            '&trip=OW&adt=1&cabin=ECONOMY&sort=RECOMENDADO',
-      );
-
-      // 1. Resultados: elegir vuelo y tarifa.
-      expect(
-        find.bySemanticsLabel(RegExp('Elegir vuelo RA100, 09:30')),
-        findsOne,
-      );
-      await _tap(tester, find.text('Elegir')); // el botón del primer vuelo
-      expect(find.bySemanticsLabel(RegExp('Elegir tarifa Basic')), findsOne);
-      expect(find.bySemanticsLabel(RegExp('Elegir tarifa Light')), findsOne);
-      await _tap(tester, find.bySemanticsLabel(RegExp('Elegir tarifa Basic')));
-
-      // 2. La compra abre una sesión de invitado y arma la oferta.
-      expect(_where(container), '/checkout/${E2eApi.offerId}');
-      expect(find.text('Pasajeros y contacto'), findsOneWidget);
-      expect(api.log, containsAll(['POST /auth/invitado', 'POST /ofertas']));
-
-      // 3. Pasajeros y contacto (1712345675: cédula con dígito verificador).
-      await _type(tester, 'pax-0-nombres', 'Ana María');
-      await _type(tester, 'pax-0-apellidos', 'Pérez Gómez');
-      await _type(tester, 'pax-0-nacimiento', '15/05/1990');
-      await _type(tester, 'pax-0-docnumero', '1712345675');
-      await _type(tester, 'contacto-correo', 'ana.perez@example.com');
-      await _type(tester, 'contacto-telefono', '+593 99 123 4567');
-      await _tap(tester, find.text('Continuar a facturación'));
-
-      // 4. Facturación: se copian los datos del pasajero 1.
-      expect(find.text('Datos de facturación'), findsOneWidget);
-      await _tap(tester, find.text('Usar datos del pasajero 1'));
-      await _type(tester, 'bill-direccion', 'Av. Amazonas N23-45 y Wilson');
-      await _tap(tester, find.text('Continuar a condiciones'));
-
-      // 5. Condiciones: nada avanza hasta marcar las tres casillas.
-      expect(find.text('Condiciones del viaje'), findsOneWidget);
-      expect(find.text('Marca las 3 casillas para continuar.'), findsOne);
-      for (final box in find.byType(Checkbox).evaluate().toList()) {
-        await _tap(tester, find.byWidget(box.widget));
-      }
-      expect(find.text('Marca las 3 casillas para continuar.'), findsNothing);
-      await _tap(tester, find.text('Continuar al pago'));
-
-      // 6. Pago simulado: se aprueba y no se envía el número de tarjeta.
-      expect(find.text('Pagar y emitir mis boletos'), findsOneWidget);
-      await _type(tester, 'card-number', '4111111111111111');
-      await _type(tester, 'card-holder', 'ANA PEREZ');
-      await _type(tester, 'card-expiry', '1235');
-      await _type(tester, 'card-cvv', '123');
+      final container = await _fillPurchaseUntilCard(tester, launch, api);
       await tester.tap(find.text('Pagar y emitir mis boletos'));
       await tester.pumpAndSettle();
 
@@ -140,6 +147,41 @@ void defineE2eScenarios(E2eLauncher launch) {
       expect((compra['medio']! as Map<Object?, Object?>)['token'], isNotEmpty);
       expect(api.bodies.toString(), isNot(contains('4111111111111111')));
       semantics.dispose();
+    });
+  });
+
+  group('Compra con fallo transitorio', () {
+    testWidgets('Compra con fallo transitorio que se recupera', (tester) async {
+      final api = E2eApi()..failPurchaseTimes = 1;
+      final container = await _fillPurchaseUntilCard(tester, launch, api);
+      await tester.tap(find.text('Pagar y emitir mis boletos'));
+      await tester.pumpAndSettle();
+
+      // La API respondió 503 una vez: la app reintentó sola, con la misma
+      // clave, y la persona nunca vio un pago fallido.
+      expect(api.purchaseKeys, hasLength(2));
+      expect(api.purchaseKeys.first, isNotNull);
+      expect(api.purchaseKeys.first, api.purchaseKeys.last);
+      expect(find.text('No se pudo completar el pago'), findsNothing);
+      expect(find.text('No pudimos confirmar tu pago'), findsNothing);
+      expect(_where(container), '/confirmacion/ORD-E2E0000001');
+      expect(find.text('Tu reserva está confirmada'), findsOneWidget);
+    });
+
+    testWidgets('si los reintentos no bastan, reintentar usa la misma clave', (
+      tester,
+    ) async {
+      final api = E2eApi()..failPurchaseTimes = 3;
+      final container = await _fillPurchaseUntilCard(tester, launch, api);
+      await tester.tap(find.text('Pagar y emitir mis boletos'));
+      await tester.pumpAndSettle();
+      expect(find.text('No pudimos confirmar tu pago'), findsOneWidget);
+      expect(api.purchaseKeys, hasLength(3));
+
+      await _tap(tester, find.text('Reintentar el pago'));
+      expect(api.purchaseKeys, hasLength(4));
+      expect(api.purchaseKeys.toSet(), hasLength(1));
+      expect(_where(container), '/confirmacion/ORD-E2E0000001');
     });
   });
 

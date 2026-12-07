@@ -23,6 +23,8 @@ import { PagosService, ResultadoAutorizacion } from '../pagos/pagos.service';
 import { CompraDto } from './dto/ordenes.dto';
 import { Orden } from './entities/orden.entity';
 import { OrdenesService } from './ordenes.service';
+import { conSpan, poner } from '../../common/tracing';
+import { actorOf, currentCorrelationId } from '../../common/correlation';
 
 const ROUTE_COMPRA = 'POST /ofertas/{id}/compra';
 
@@ -77,17 +79,34 @@ export class ComprasService {
    * it and retry with the same key.
    */
   async comprar(auth: AuthClaims, ofertaId: string, dto: CompraDto, key: string): Promise<SagaOutcome & { replayed: boolean }> {
-    assertWithinLimit(this.purchaseLimiter, `buy:${auth.ownerId}`, 'Too many purchase attempts');
+    // The automatic HTTP span gets the ids that link it to logs and to the audit trail (never names, contact or payment data).
+    poner({ 'app.correlation_id': currentCorrelationId(), 'app.actor.tipo': actorOf(auth)?.tipo, 'compra.oferta_id': ofertaId, 'compra.idempotency_key': key });
+    await conSpan('compra.limite_intentos', {}, () => assertWithinLimit(this.purchaseLimiter, `buy:${auth.ownerId}`, 'Too many purchase attempts'));
     const { outcome, replayed } = await this.idempotency.executeSaga(
       { key, route: ROUTE_COMPRA, ownerId: auth.ownerId, body: { ofertaId, ...dto } },
       () => this.saga(auth, ofertaId, dto, key),
     );
+    poner({ 'compra.idempotente_replay': replayed });
     return { ...outcome, replayed };
   }
 
-  private async saga(auth: AuthClaims, ofertaId: string, dto: CompraDto, key: string): Promise<SagaOutcome> {
+  private saga(auth: AuthClaims, ofertaId: string, dto: CompraDto, key: string): Promise<SagaOutcome> {
+    return conSpan('compra.saga', { attrs: { 'compra.oferta_id': ofertaId } }, async (span) => {
+      const outcome = await this.sagaInterna(auth, ofertaId, dto, key);
+      const ok = outcome.status === HttpStatus.CREATED;
+      const body = outcome.body as { code?: string; numeroOrden?: string; pnr?: string };
+      poner(
+        { 'compra.resultado': ok ? 'COMPLETADA' : body?.code === 'ISSUANCE_FAILED_COMPENSATED' ? 'COMPENSADA' : 'FALLIDA', ...(ok ? { 'compra.orden_numero': body?.numeroOrden, 'compra.pnr': body?.pnr } : { 'error.code': body?.code }) },
+        span,
+      );
+      return outcome;
+    });
+  }
+
+  private async sagaInterna(auth: AuthClaims, ofertaId: string, dto: CompraDto, key: string): Promise<SagaOutcome> {
     // Resume: an offer that already became an issued order answers with that order (a retry after a lost response).
     const existente = await this.ordenes.deOferta(ofertaId);
+    poner({ 'compra.reanudada': !!existente });
     if (existente) {
       if (existente.ownerId !== auth.ownerId) {
         throw new ProblemDetailsException(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Offer belongs to another user', 'You do not have access to this offer.');
@@ -100,15 +119,19 @@ export class ComprasService {
     }
 
     // --- preconditions (thrown, never stored under the key) ---
-    const oferta = await this.ofertas.cargarVigente(auth, ofertaId);
-    const mercado = await this.mercados.requerirActivo(oferta.mercado);
-    this.validarMedio(mercado, dto);
+    const { mercado } = await conSpan('compra.precondiciones', {}, async (span) => {
+      const o = await this.ofertas.cargarVigente(auth, ofertaId);
+      const m = await this.mercados.requerirActivo(o.mercado);
+      this.validarMedio(m, dto);
+      poner({ 'compra.moneda': o.moneda, 'compra.total_minor': Number(o.totalMinor) }, span);
+      return { mercado: m };
+    });
 
     // Take the offer first, so everything after (price re-check included) runs while no other
     // attempt can touch it. The loser of a race finds the winner's order instead of failing.
     let bloqueada: Oferta;
     try {
-      bloqueada = await this.ofertas.bloquearParaPago(auth, ofertaId);
+      bloqueada = await conSpan('compra.bloquear_oferta', {}, () => this.ofertas.bloquearParaPago(auth, ofertaId));
     } catch (error) {
       const resuelta = await this.ordenes.deOferta(ofertaId);
       if (resuelta?.estado === 'EMITIDA' && resuelta.ownerId === auth.ownerId) {
@@ -120,9 +143,11 @@ export class ComprasService {
     const traza = await this.sagasRegistro.iniciar('COMPRA', ofertaId, auth.ownerId);
     try {
       // RF-CRT-003 / RN-12: price and availability are re-checked right before charging.
-      await this.ofertas.revalidarBloqueada(bloqueada);
-      // A seat taken by someone else is reported before any charge, so the customer can pick another.
-      await this.ofertas.verificarAsientos(bloqueada, bloqueada.datosPasajeros!.pasajeros);
+      await conSpan('REVALIDAR_PRECIO', { attrs: { 'compra.moneda': bloqueada.moneda, 'compra.total_minor': Number(bloqueada.totalMinor) } }, async () => {
+        await this.ofertas.revalidarBloqueada(bloqueada);
+        // A seat taken by someone else is reported before any charge, so the customer can pick another.
+        await this.ofertas.verificarAsientos(bloqueada, bloqueada.datosPasajeros!.pasajeros);
+      });
       await traza.paso('REVALIDAR_PRECIO', 'OK');
       return await this.cobrarYEmitir(bloqueada, mercado, dto, key, traza);
     } catch (error) {
@@ -143,14 +168,18 @@ export class ComprasService {
     let pago = await this.pagos.autorizadoDeOferta(oferta.ofertaId);
 
     if (!pago) {
-      const resultado = await this.pagos.autorizar({
-        ofertaId: oferta.ofertaId,
-        ownerId: oferta.ownerId,
-        mercado,
-        montoMinor: oferta.totalMinor,
-        medio: { token: dto.medio.token, marca: dto.medio.marca },
-        cuotas: dto.cuotas ?? 1,
-        claveIdempotencia: key,
+      const resultado = await conSpan('AUTORIZAR_PAGO', { attrs: { 'pago.metodo': dto.medio.tipo, 'pago.cuotas': dto.cuotas ?? 1, 'pago.pasarela': 'simulada' } }, async (span) => {
+        const r = await this.pagos.autorizar({
+          ofertaId: oferta.ofertaId,
+          ownerId: oferta.ownerId,
+          mercado,
+          montoMinor: oferta.totalMinor,
+          medio: { token: dto.medio.token, marca: dto.medio.marca },
+          cuotas: dto.cuotas ?? 1,
+          claveIdempotencia: key,
+        });
+        poner(r.ok ? { 'pago.id': r.pago.pagoId, 'pago.estado': r.pago.estado } : { 'pago.rechazo.codigo': (r as Extract<ResultadoAutorizacion, { ok: false }>).codigo }, span);
+        return r;
       });
 
       if (!resultado.ok) {
@@ -172,15 +201,18 @@ export class ComprasService {
     // Order + booking + tickets + hold + offer state change as ONE transaction: all or nothing.
     let emision: { orden: Orden; outcome: Awaited<ReturnType<BookingsService['createBookingWithin']>> };
     try {
-      emision = await this.dataSource.transaction(async (manager) => {
-        const orden = await this.ordenes.crearPagada(manager, oferta);
-        const outcome = await this.bookings.createBookingWithin(manager, oferta.ownerId, this.aSolicitudGds(oferta, pago!));
-        await this.ordenes.marcarEmitida(manager, orden, outcome.response);
-        await this.facturacion.emitir(manager, orden, oferta);
-        await this.pagos.asociarOrden(manager, pago!.pagoId, orden.ordenId);
-        await this.ofertas.marcarPagada(manager, oferta.ofertaId);
-        return { orden, outcome };
-      });
+      emision = await conSpan('EMITIR_ORDEN', { attrs: { 'db.system': 'postgresql' } }, (span) =>
+        this.dataSource.transaction(async (manager) => {
+          const orden = await conSpan('orden.crear_pagada', {}, () => this.ordenes.crearPagada(manager, oferta));
+          const outcome = await conSpan('booking.crear', {}, () => this.bookings.createBookingWithin(manager, oferta.ownerId, this.aSolicitudGds(oferta, pago!)));
+          await conSpan('orden.marcar_emitida', {}, () => this.ordenes.marcarEmitida(manager, orden, outcome.response));
+          await conSpan('factura.emitir', {}, () => this.facturacion.emitir(manager, orden, oferta));
+          await this.pagos.asociarOrden(manager, pago!.pagoId, orden.ordenId);
+          await this.ofertas.marcarPagada(manager, oferta.ofertaId);
+          poner({ 'emision.tiene_factura': true }, span);
+          return { orden, outcome };
+        }),
+      );
     } catch (error) {
       await traza.paso('EMITIR_ORDEN', 'ERROR', motivoDe(error));
       return this.compensar(oferta, pago, error, traza);
@@ -189,9 +221,12 @@ export class ComprasService {
 
     pago.ordenId = emision.orden.ordenId;
     await this.bookings.announceConfirmed(oferta.ownerId, emision.outcome);
-    await this.pagos.capturar(pago);
+    await conSpan('CAPTURAR_PAGO', { attrs: { 'pago.id': pago.pagoId, 'pago.pasarela': 'simulada' } }, async (span) => {
+      await this.pagos.capturar(pago);
+      poner({ 'pago.estado': pago.estado }, span);
+    });
     await traza.paso('CAPTURAR_PAGO', 'OK');
-    await this.publicarEmision(emision.orden, mercado);
+    await conSpan('ANUNCIAR_EMISION', {}, () => this.publicarEmision(emision.orden, mercado));
     await traza.paso('ANUNCIAR_EMISION', 'OK');
     await traza.finalizar('COMPLETADA');
 
@@ -237,9 +272,10 @@ export class ComprasService {
       this.logger.error(`Issuance failed for offer ${oferta.ofertaId}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
     }
 
-    const anulado = await this.pagos.anular(pago);
+    poner({ 'error.code': motivo });
+    const anulado = await conSpan('ANULAR_PAGO', { attrs: { 'pago.id': pago.pagoId } }, () => this.pagos.anular(pago));
     await traza.paso('ANULAR_PAGO', 'COMPENSADO', anulado ? 'anulada' : 'anulación pendiente');
-    const fallida = await this.ordenes.registrarFallida(oferta, pago, motivo);
+    const fallida = await conSpan('REGISTRAR_ORDEN_FALLIDA', {}, () => this.ordenes.registrarFallida(oferta, pago, motivo));
     await traza.paso('REGISTRAR_ORDEN_FALLIDA', 'OK', fallida.numeroOrden);
     await traza.finalizar('COMPENSADA', motivo);
     await this.bookings.announceFailed(oferta.ownerId, oferta.holdId, motivo);

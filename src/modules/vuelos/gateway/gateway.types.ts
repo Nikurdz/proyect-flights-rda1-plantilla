@@ -172,6 +172,29 @@ export class CheckInGql {
   @Field(() => [PasajeroCheckInGql]) pasajeros: PasajeroCheckInGql[];
 }
 
+@ObjectType('EstadoVueloExtremo')
+export class EstadoVueloExtremoGql {
+  @Field() iataCode: string;
+  @Field(() => String, { nullable: true }) terminal: string | null;
+  @Field(() => String, { nullable: true, description: 'Puerta de embarque (solo en la salida).' }) gate?: string | null;
+  @Field() scheduledAt: string;
+  @Field(() => String, { nullable: true }) estimatedAt: string | null;
+  @Field(() => String, { nullable: true }) actualAt: string | null;
+}
+
+@ObjectType('EstadoVuelo')
+export class EstadoVueloGql {
+  @Field() flightNumber: string;
+  @Field({ description: 'Día de salida (UTC), YYYY-MM-DD.' }) date: string;
+  @Field() marketingCarrier: string;
+  @Field() operatingCarrier: string;
+  @Field(() => EstadoVueloExtremoGql) departure: EstadoVueloExtremoGql;
+  @Field(() => EstadoVueloExtremoGql) arrival: EstadoVueloExtremoGql;
+  @Field({ description: 'SCHEDULED, BOARDING, DEPARTED, ARRIVED, DELAYED, CANCELLED…' }) status: string;
+  @Field(() => Int, { nullable: true }) delayMinutes: number | null;
+  @Field(() => String, { nullable: true }) updatedAt: string | null;
+}
+
 @ObjectType('EstadoReservaCambiado')
 export class EstadoReservaCambiadoGql {
   @Field() evento: string;

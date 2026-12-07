@@ -12,6 +12,7 @@ import {
   CatalogoUnificadoGql,
   CheckInGql,
   EstadoReservaCambiadoGql,
+  EstadoVueloGql,
   FacturaGql,
   MisReservasGql,
   OrdenGql,
@@ -46,6 +47,11 @@ export class GatewayResolver {
     @Args('limite', { type: () => Int, nullable: true }) limite?: number,
   ) {
     return this.esb.invocar<CatalogoUnificadoGql>(RUTAS.catalogo, { origen, destino, fecha, q, limite });
+  }
+
+  @Query(() => EstadoVueloGql, { description: 'Estado operativo de un vuelo (público). Gemelo ESB de GET /flights/{flightNumber}/status.' })
+  estadoVuelo(@Args('flightNumber') flightNumber: string, @Args('date', { nullable: true, description: 'YYYY-MM-DD (día UTC de salida).' }) date?: string) {
+    return this.esb.invocar<EstadoVueloGql>(RUTAS.estadoVuelo, { flightNumber, date });
   }
 
   @Query(() => MisReservasGql, { description: 'Mis órdenes de vuelo y mis reservas de experiencias.' })

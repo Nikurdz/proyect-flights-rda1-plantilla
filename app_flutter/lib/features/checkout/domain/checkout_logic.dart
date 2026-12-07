@@ -1,4 +1,6 @@
 import 'package:ram_alliance_app/core/api/models/oferta.dart';
+import 'package:ram_alliance_app/core/api/problem_details.dart';
+import 'package:ram_alliance_app/core/api/request_resilience.dart';
 import 'package:ram_alliance_app/core/format/labels.dart';
 import 'package:ram_alliance_app/core/time/ecuador_time.dart';
 import 'package:ram_alliance_app/core/util/uuid.dart';
@@ -129,4 +131,33 @@ String formatCountdown(int seconds) {
   final m = (s ~/ 60).toString().padLeft(2, '0');
   final r = (s % 60).toString().padLeft(2, '0');
   return '$m:$r';
+}
+
+/// Cómo terminó una compra fallida, para decidir qué mostrar y qué clave usar.
+enum PurchaseFailure {
+  /// 401: el token venció. La compra pudo haberse completado.
+  session,
+
+  /// Red, 5xx, 429 o petición en curso tras los reintentos: el pago puede
+  /// seguir procesándose. Reintentar reutiliza la misma clave.
+  transient,
+
+  /// Rechazo de negocio (402, fraude, precio, asientos…): intento nuevo.
+  permanent,
+}
+
+/// Clasifica el error de `POST …/compra`.
+PurchaseFailure classifyPurchaseError(Object error) {
+  if (error is! ProblemDetails) return PurchaseFailure.transient;
+  if (error.status == 401) return PurchaseFailure.session;
+  // Un resultado de negocio guardado manda aunque venga con estado 5xx.
+  if (error.code == 'ISSUANCE_FAILED_COMPENSATED' || error.status == 402) {
+    return PurchaseFailure.permanent;
+  }
+  if (isRequestInProgress(error.status, error.code, error.title) ||
+      error.status == 429 ||
+      error.status >= 500) {
+    return PurchaseFailure.transient;
+  }
+  return PurchaseFailure.permanent;
 }

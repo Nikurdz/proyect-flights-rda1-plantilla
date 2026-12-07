@@ -3,7 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import * as amqp from 'amqplib';
 import { bookingCloudEventToDomainEvent } from '../common/cloud-events';
 import { DomainEvent, DomainEventBus, EventTransport } from '../common/domain-event-bus';
+import { runWithCorrelation } from '../common/correlation';
 import { runtimeMetrics } from '../common/runtime-metrics';
+import { conSpan, poner } from '../common/tracing';
+import { context, propagation, ROOT_CONTEXT, SpanKind } from '@opentelemetry/api';
 
 export const AMQP_CONNECT = Symbol('AMQP_CONNECT');
 
@@ -98,8 +101,12 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
     const canal = this.canal;
     // A retry in a service queue goes straight back to it (the default exchange routes by queue name); anything else through the exchange.
     const [exchange, clave] = colaPropia ? ['', colaPropia] : [EXCHANGE, colaDe(event.type)];
+    poner({ 'messaging.rabbitmq.destination.routing_key': clave });
+    // W3C trace context travels in the AMQP headers (never in the body, so the event contracts do not change). A no-op without the SDK.
+    const headers: Record<string, string | number> = { 'x-retries': reintentos };
+    propagation.inject(context.active(), headers);
     await new Promise<void>((resolve, reject) => {
-      canal.publish(exchange, clave, Buffer.from(JSON.stringify(event)), { persistent: true, contentType: 'application/json', messageId: event.id, type: event.type, headers: { 'x-retries': reintentos } }, (error) => (error ? reject(error) : resolve()));
+      canal.publish(exchange, clave, Buffer.from(JSON.stringify(event)), { persistent: true, contentType: 'application/json', messageId: event.id, type: event.type, headers }, (error) => (error ? reject(error) : resolve()));
     });
     if (reintentos === 0) this.contadores.publicados++;
   }
@@ -159,6 +166,41 @@ export class RabbitMqTransport implements EventTransport, OnModuleInit, OnModule
 
   private async alRecibir(canal: Canal, mensaje: amqp.ConsumeMessage | null, convertir?: (crudo: unknown) => DomainEvent, colaPropia?: string): Promise<void> {
     if (!mensaje) return;
+    // The producer's trace continues here (CONSUMER span, child of the `traceparent` header) and the event's correlation id is restored.
+    const padre = propagation.extract(ROOT_CONTEXT, mensaje.properties?.headers ?? {});
+    const correlationId = this.correlacionDe(mensaje);
+    await context.with(padre, () =>
+      runWithCorrelation(correlationId, () =>
+        conSpan(
+          `${mensaje.fields?.routingKey ?? colaPropia ?? 'amqp'} receive`,
+          {
+            kind: SpanKind.CONSUMER,
+            attrs: {
+              'messaging.system': 'rabbitmq',
+              'messaging.destination.name': EXCHANGE,
+              'messaging.rabbitmq.destination.routing_key': mensaje.fields?.routingKey,
+              'messaging.message.id': mensaje.properties?.messageId,
+              'messaging.message.conversation_id': correlationId,
+              'evento.tipo': mensaje.properties?.type,
+            },
+          },
+          () => this.procesar(canal, mensaje, convertir, colaPropia),
+        ),
+      ),
+    );
+  }
+
+  /** The correlation id inside the message body (best effort: a malformed body just has none). */
+  private correlacionDe(mensaje: amqp.ConsumeMessage): string {
+    try {
+      const crudo = JSON.parse(mensaje.content.toString('utf8')) as { correlationId?: unknown };
+      return typeof crudo?.correlationId === 'string' && /^[A-Za-z0-9._-]{8,100}$/.test(crudo.correlationId) ? crudo.correlationId : 'no-correlation';
+    } catch {
+      return 'no-correlation';
+    }
+  }
+
+  private async procesar(canal: Canal, mensaje: amqp.ConsumeMessage, convertir?: (crudo: unknown) => DomainEvent, colaPropia?: string): Promise<void> {
     // One service queue gets Booking's CloudEvents and ours: the routing key says which converter applies.
     if (colaPropia && !convertir && ENTRANTES_ROUTING_KEYS.includes(mensaje.fields?.routingKey)) convertir = bookingCloudEventToDomainEvent;
     let evento: DomainEvent;

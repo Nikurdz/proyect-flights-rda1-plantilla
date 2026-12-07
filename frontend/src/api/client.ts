@@ -1,6 +1,17 @@
 import { getStoredToken } from '../lib/storage';
 import { endSession } from '../lib/auth-actions';
 import { ProblemDetailsError, type ProblemDetailsPayload } from './problem-details';
+import {
+  MAX_AUTO_RETRIES,
+  newCorrelationId,
+  newSpanId,
+  newTraceId,
+  parseRetryAfter,
+  retryDelayMs,
+  shouldRetry,
+  shouldSendTraceparent,
+  traceparentOf,
+} from './resilience';
 
 // Resolves base API URL. In Vite dev mode with proxy, default to /api/v1 to bypass CORS.
 export const API_BASE_URL: string = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '/api/v1' : 'https://proyect-flights-rda1-plantilla.onrender.com/api/v1');
@@ -8,6 +19,16 @@ export const API_BASE_URL: string = import.meta.env.VITE_API_URL || (import.meta
 export interface RequestOptions extends RequestInit {
   idempotencyKey?: string;
   skipAuth?: boolean;
+  /** A 401 does not end the session (the purchase screen explains it and offers to recover the order). */
+  keepSessionOn401?: boolean;
+  /** Called with the attempt number that is about to start (2 = first automatic retry). */
+  onRetry?: (attempt: number) => void;
+}
+
+let sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Tests replace the real wait. */
+export function setRetrySleepForTests(fn: ((ms: number) => Promise<void>) | null): void {
+  sleep = fn ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
 }
 
 // Global server wake-up listener subscribers
@@ -32,6 +53,8 @@ export async function apiBlob(endpoint: string, accept = 'text/csv'): Promise<Bl
   const headers = new Headers({ Accept: `${accept}, application/problem+json` });
   const token = getStoredToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  headers.set('X-Correlation-Id', newCorrelationId());
+  if (shouldSendTraceparent(url)) headers.set('traceparent', traceparentOf(newTraceId(), newSpanId()));
 
   let response: Response;
   try {
@@ -106,11 +129,65 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     }, 1000);
   }, 4000);
 
+  // One logical request = one correlation id and one trace id, kept across its automatic retries.
+  const correlationHeader = newCorrelationId();
+  const traceId = newTraceId();
+  const sendTrace = shouldSendTraceparent(url);
+  const hasKey = Boolean(options.idempotencyKey);
+  const method = (options.method || 'GET').toUpperCase();
+  const { idempotencyKey: _k, skipAuth: _s, keepSessionOn401, onRetry, ...fetchOptions } = options;
+  void _k;
+  void _s;
+
   try {
-    const response = await fetch(url, {
-      ...options,
-      headers,
-    });
+    let retries = 0;
+    let response: Response;
+    let correlationId: string | undefined;
+    let errorPayload: ProblemDetailsPayload = {};
+    for (;;) {
+      // A fresh Headers per attempt: same correlation id and trace id, new span id.
+      const attemptHeaders = new Headers(headers);
+      attemptHeaders.set('X-Correlation-Id', correlationHeader);
+      if (sendTrace) attemptHeaders.set('traceparent', traceparentOf(traceId, newSpanId()));
+
+      let failure: { status?: number; retryAfter?: number | null } | null = null;
+      try {
+        response = await fetch(url, { ...fetchOptions, headers: attemptHeaders });
+      } catch (networkError) {
+        if (options.signal?.aborted) throw networkError;
+        response = undefined as unknown as Response;
+        failure = {};
+      }
+
+      if (!failure) {
+        correlationId = response.headers.get('x-correlation-id') || undefined;
+        if (response.ok) break;
+        errorPayload = {};
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/problem+json') || contentType.includes('application/json')) {
+          try {
+            errorPayload = await response.json();
+          } catch {
+            errorPayload = {};
+          }
+        }
+        // Anything else (an HTML error page from a proxy, plain text) is dropped on purpose: it is
+        // not for people, and the status alone says what happened.
+        failure = { status: response.status, retryAfter: parseRetryAfter(response.headers.get('retry-after')) };
+      }
+
+      if (
+        retries < MAX_AUTO_RETRIES &&
+        shouldRetry({ method, hasIdempotencyKey: hasKey, status: failure.status, code: errorPayload.code, title: errorPayload.title })
+      ) {
+        retries += 1;
+        await sleep(retryDelayMs(retries, failure.retryAfter));
+        onRetry?.(retries + 1);
+        continue;
+      }
+      if (failure.status == null) throw new ProblemDetailsError({ status: 503, code: 'SERVICE_UNAVAILABLE' });
+      break;
+    }
 
     if (wakeTimer) clearTimeout(wakeTimer);
     if (intervalTimer) clearInterval(intervalTimer);
@@ -118,27 +195,12 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       notifyWakeUp({ isWakingUp: false, elapsedSeconds: 0 });
     }
 
-    const correlationId = response.headers.get('x-correlation-id') || undefined;
-
     if (!response.ok) {
-      let errorPayload: ProblemDetailsPayload = {};
-      const contentType = response.headers.get('content-type') || '';
-
-      if (contentType.includes('application/problem+json') || contentType.includes('application/json')) {
-        try {
-          errorPayload = await response.json();
-        } catch {
-          errorPayload = {};
-        }
-      }
-      // Anything else (an HTML error page from a proxy, plain text) is dropped on purpose: it is
-      // not for people, and the status alone says what happened.
-
       errorPayload.status = response.status;
 
       // The token the server rejected is useless: forget it (and what it fetched) so the app can
       // fall back to a guest session or the login page instead of repeating the failure.
-      if (response.status === 401 && !options.skipAuth) {
+      if (response.status === 401 && !options.skipAuth && !keepSessionOn401) {
         endSession();
       }
       throw new ProblemDetailsError(errorPayload, correlationId);

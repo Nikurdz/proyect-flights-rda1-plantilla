@@ -22,6 +22,7 @@ import { ApiProblemResponses } from './common/api-problem-responses';
 import { CorrelationInterceptor } from './common/correlation';
 import { ProblemDetailsException } from './common/problem-details.exception';
 import { VuelosProblemDetailsFilter } from './common/problem-details.filter';
+import { runtimeMetrics } from './common/runtime-metrics';
 import { SWAGGER_TAGS } from './common/swagger-tags';
 import {
   BookingDetailResponseDto,
@@ -385,8 +386,17 @@ export class VuelosController {
   @ApiOperation({ summary: 'Consultar estado de un vuelo' })
   @ApiResponse({ status: 200, description: 'Estado operativo del vuelo' })
   @ApiProblemResponses(BAD_REQUEST, NOT_FOUND)
-  getFlightStatus(@Param() params: FlightStatusParamDto, @Query() query: FlightStatusQueryDto) {
-    return this.flightStatusService.getStatus(params.flightNumber, query.date);
+  async getFlightStatus(@Param() params: FlightStatusParamDto, @Query() query: FlightStatusQueryDto) {
+    // Timed as `DIRECTO vuelos.estado`, the twin of the ESB route `ESB vuelos.estado` (RDA3 week 13 comparison).
+    const inicio = Date.now();
+    try {
+      const estado = await this.flightStatusService.getStatus(params.flightNumber, query.date);
+      runtimeMetrics.recordRequest('DIRECTO', 'vuelos.estado', 200, Date.now() - inicio);
+      return estado;
+    } catch (error) {
+      runtimeMetrics.recordRequest('DIRECTO', 'vuelos.estado', (error as { getStatus?: () => number }).getStatus?.() ?? 500, Date.now() - inicio);
+      throw error;
+    }
   }
 
   // --- Webhooks ---

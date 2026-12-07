@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { ConsoleLogger, LogLevel, LoggerService } from '@nestjs/common';
 import { createLogger, format, transports, Logger as Winston } from 'winston';
 import { currentCorrelationId } from './correlation';
+import { contextoDeTraza } from './tracing';
 
 /**
  * Technical logs. The console keeps Nest's readable output; in addition every line goes, as one JSON object with its
@@ -65,6 +66,6 @@ export class WinstonLogger extends ConsoleLogger implements LoggerService {
     // Nest passes the context (the class name) as the last argument; an error also passes its stack before it.
     const context = typeof optional[optional.length - 1] === 'string' ? (optional[optional.length - 1] as string) : undefined;
     const stack = level === 'error' && typeof optional[0] === 'string' && optional.length > 1 ? (optional[0] as string) : undefined;
-    this.files.log(level, typeof message === 'string' ? message : JSON.stringify(message), { context, stack, correlationId: currentCorrelationId() });
+    this.files.log(level, typeof message === 'string' ? message : JSON.stringify(message), { context, stack, correlationId: currentCorrelationId(), ...contextoDeTraza() });
   }
 }

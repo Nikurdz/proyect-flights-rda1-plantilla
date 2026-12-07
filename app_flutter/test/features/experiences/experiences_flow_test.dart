@@ -341,8 +341,9 @@ void main() {
           o,
           reservar: (o) {
             attempt++;
-            if (attempt == 1) return networkDown(o);
-            if (attempt == 2) return problem(402, 'PAYMENT_DECLINED');
+            // Los tres primeros intentos (1 + 2 reintentos automáticos) caen.
+            if (attempt <= 3) return networkDown(o);
+            if (attempt == 4) return problem(402, 'PAYMENT_DECLINED');
             return jsonResponse(_reserva('r-1'), status: 201);
           },
         ),
@@ -360,9 +361,13 @@ void main() {
         for (final r in callsTo(adapter, 'POST', 'experiencias/exp-1/reservas'))
           r.headers['Idempotency-Key'],
       ];
-      expect(keys, hasLength(3));
-      expect(keys[0], keys[1], reason: 'mismo pago tras un fallo de red');
-      expect(keys[2], isNot(keys[1]), reason: 'un rechazo guarda su resultado');
+      expect(keys, hasLength(5));
+      expect(
+        keys.take(4).toSet(),
+        hasLength(1),
+        reason: 'mismo pago tras un fallo de red',
+      );
+      expect(keys[4], isNot(keys[3]), reason: 'un rechazo guarda su resultado');
       expect(find.text('¡Reserva realizada!'), findsOneWidget);
     });
 

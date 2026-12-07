@@ -66,3 +66,6 @@ docker-compose.override.yml
 /app_flutter/**/*.keystore
 /app_flutter/build/
 /app_flutter/.dart_tool/
+
+# ETL output (semana 14)
+/etl-out/

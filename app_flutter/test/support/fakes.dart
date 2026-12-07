@@ -63,6 +63,7 @@ ApiClient testClient(
   String? token,
   String? Function()? readToken,
   void Function()? onUnauthorized,
+  Future<void> Function(Duration)? sleep,
 }) => ApiClient(
   config: const AppConfig(
     apiUrl: 'http://test/api/v1',
@@ -72,6 +73,9 @@ ApiClient testClient(
   readToken: readToken ?? () => token,
   onUnauthorized: onUnauthorized ?? () {},
   adapter: adapter,
+  // Sin esperas reales: los reintentos automáticos no frenan las pruebas.
+  sleep: sleep ?? (_) async {},
+  sendTraceparent: true,
 );
 
 /// Carga Instrument Sans: sin ella las pruebas usan Ahem (cada letra es un

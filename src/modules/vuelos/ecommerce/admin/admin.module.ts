@@ -11,6 +11,7 @@ import { AuditoriaCambio } from '../mercados/entities/auditoria-cambio.entity';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 import { AeropuertosAdminController } from './aeropuertos-admin.controller';
+import { CaosAdminController } from './caos-admin.controller';
 import { BookingConciliacionController } from './booking-conciliacion.controller';
 import { BookingConciliacionService } from './booking-conciliacion.service';
 import { AeropuertosAdminService } from './aeropuertos-admin.service';
@@ -31,7 +32,7 @@ import { WebhooksAdminService } from './webhooks-admin.service';
 
 @Module({
   imports: [VuelosCoreModule, OrdenesModule, IdentidadModule, TypeOrmModule.forFeature([Vuelo, SeatAssignment, Booking, AuditoriaCambio])],
-  controllers: [AdminController, TrazabilidadController, AeropuertosAdminController, BookingConciliacionController, ReservasAdminController, WebhooksAdminController, ObservabilidadController, DashboardController, UsuariosController, HealthController, MetricsController],
+  controllers: [AdminController, CaosAdminController,TrazabilidadController, AeropuertosAdminController, BookingConciliacionController, ReservasAdminController, WebhooksAdminController, ObservabilidadController, DashboardController, UsuariosController, HealthController, MetricsController],
   providers: [AdminService, TrazabilidadService, AeropuertosAdminService, BookingConciliacionService, ReservasAdminService, WebhooksAdminService, VuelosAdminService, UsuariosService, ObservabilidadService, DashboardService, RolesGuard],
   exports: [AdminService],
 })

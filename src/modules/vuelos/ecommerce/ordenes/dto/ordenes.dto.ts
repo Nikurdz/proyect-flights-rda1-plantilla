@@ -91,7 +91,7 @@ class ItinerarioOrdenDto {
   @ApiProperty() salida: string;
   @ApiProperty() llegada: string;
   @ApiProperty() familia: string;
-  @ApiPropertyOptional({ description: 'Estado actual del vuelo (SCHEDULED, DELAYED, CANCELLED…). Solo lo llenan las vistas de los BFF.' }) estadoVuelo?: string;
+  @ApiPropertyOptional({ description: 'Estado actual del vuelo (SCHEDULED, DELAYED, CANCELLED…). Solo lo llenan las vistas de los BFF; null cuando el estado no pudo consultarse (respuesta degradada).', nullable: true, type: String }) estadoVuelo?: string | null;
 }
 
 class AsientoOrdenViewDto {

@@ -18,6 +18,13 @@ class E2eApi {
   /// Si es `true`, la compra responde 402 (pago rechazado).
   bool declinePayment = false;
 
+  /// Cuántas veces la compra responde 503 antes de aprobarse (fallo
+  /// transitorio de la API: la app reintenta sola con la misma clave).
+  int failPurchaseTimes = 0;
+
+  /// La `Idempotency-Key` de cada intento de compra, en orden.
+  final List<String?> purchaseKeys = [];
+
   static const offerId = '33333333-3333-4333-8333-333333333333';
 
   Map<String, Object?> _offer([List<String>? faltantes]) {
@@ -111,6 +118,11 @@ class E2eApi {
     if (method == 'POST' && path == '/ofertas/$offerId/compra') {
       if (o.headers['Idempotency-Key'] == null) {
         return _problem(400, 'IDEMPOTENCY_KEY_REQUIRED');
+      }
+      purchaseKeys.add(o.headers['Idempotency-Key'] as String?);
+      if (failPurchaseTimes > 0) {
+        failPurchaseTimes--;
+        return _problem(503, 'SERVICE_UNAVAILABLE');
       }
       if (declinePayment) return _problem(402, 'PAYMENT_DECLINED');
       return jsonResponse(fixtureOrden(), status: 201);

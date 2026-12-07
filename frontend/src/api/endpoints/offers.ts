@@ -70,11 +70,19 @@ export async function obtenerMediosPago(id: string): Promise<MedioPagoViewDto[]>
   return apiClient<MedioPagoViewDto[]>(`ofertas/${id}/medios-pago`);
 }
 
-export async function comprarOferta(id: string, dto: CompraDto, idempotencyKey: string): Promise<OrdenViewDto> {
+export async function comprarOferta(
+  id: string,
+  dto: CompraDto,
+  idempotencyKey: string,
+  onRetry?: (attempt: number) => void,
+): Promise<OrdenViewDto> {
   return apiClient<OrdenViewDto>(`ofertas/${id}/compra`, {
     method: 'POST',
     body: JSON.stringify(dto),
     idempotencyKey,
+    // A 401 mid-purchase must not wipe the session: the screen says the purchase may have gone through.
+    keepSessionOn401: true,
+    onRetry,
   });
 }
 

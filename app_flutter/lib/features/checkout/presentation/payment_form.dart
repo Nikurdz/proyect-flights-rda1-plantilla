@@ -52,6 +52,9 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
   var _revalidating = false;
   var _paying = false;
 
+  /// Intento en curso (1 = el primero; más = reintento automático).
+  var _attemptNo = 1;
+
   /// El pago se aprobó y la página está por cambiarse por la confirmación.
   var _succeeded = false;
   Object? _paymentError;
@@ -119,6 +122,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
     );
     setState(() {
       _paying = true;
+      _attemptNo = 1;
       _paymentError = null;
     });
     try {
@@ -130,6 +134,9 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
             marca: choice.marca.code,
             cuotas: _cuotas,
             idempotencyKey: key,
+            onRetry: (n) {
+              if (mounted) setState(() => _attemptNo = n);
+            },
           );
       // Si la persona ya salió de la página no hay a dónde llevarla.
       if (!mounted) return;
@@ -148,7 +155,14 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _paymentError = error);
+      final failure = classifyPurchaseError(error);
       final problem = error is ProblemDetails ? error : null;
+      // Fallo transitorio o sesión vencida: la compra pudo haberse hecho, así
+      // que se conserva la clave (y la tarjeta) para reintentar el mismo pago.
+      if (failure != PurchaseFailure.permanent) {
+        if (mounted) setState(() => _paying = false);
+        return;
+      }
       // Un pago rechazado es un resultado guardado de ese intento: el
       // siguiente necesita clave nueva.
       if (problem != null &&
@@ -186,13 +200,61 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
         ? _cuotas
         : cuotasOptions.first;
     final error = _paymentError;
+    final failure = error == null ? null : classifyPurchaseError(error);
     final blockedBySecurity =
         error is ProblemDetails && error.code == 'PAYMENT_REJECTED_BY_FRAUD';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (error != null) ...[
+        if (error != null && failure == PurchaseFailure.session) ...[
+          _PurchaseNotice(
+            key: const ValueKey('purchase-session-expired'),
+            title: 'Tu sesión expiró; tu compra pudo haberse completado',
+            message:
+                'No sabemos si el pago llegó a procesarse. No vuelvas a pagar: '
+                'busca tu orden con el número y tu apellido, o inicia sesión '
+                'para verla en Mis órdenes.',
+            actions: [
+              RamButton(
+                label: 'Recuperar mi orden',
+                icon: LucideIcons.search,
+                onPressed: () => context.go('/recuperar-orden'),
+              ),
+              RamButton(
+                label: 'Iniciar sesión',
+                variant: RamButtonVariant.secondary,
+                onPressed: () => context.go(
+                  '/login?next=${Uri.encodeComponent('/mis-ordenes')}',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+        ] else if (error != null && failure == PurchaseFailure.transient) ...[
+          _PurchaseNotice(
+            key: const ValueKey('purchase-transient'),
+            title: 'No pudimos confirmar tu pago',
+            message:
+                'Tu pago puede seguir procesándose. No cambies de tarjeta: '
+                'reintenta con el mismo intento y no se cobrará dos veces, o '
+                'busca tu orden por si ya se emitió.',
+            actions: [
+              RamButton(
+                label: 'Reintentar el pago',
+                icon: LucideIcons.rotateCcw,
+                loading: _paying,
+                onPressed: _pay,
+              ),
+              RamButton(
+                label: 'Recuperar mi orden',
+                variant: RamButtonVariant.secondary,
+                onPressed: () => context.go('/recuperar-orden'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+        ] else if (error != null) ...[
           ProblemAlert(error: error, title: 'No se pudo completar el pago'),
           const SizedBox(height: 24),
         ],
@@ -247,7 +309,9 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
           submitLabel: 'Pagar y emitir mis boletos',
           icon: LucideIcons.lock,
           loading: _paying,
-          loadingLabel: 'Procesando el pago…',
+          loadingLabel: _attemptNo > 1
+              ? 'Reintentando el pago (intento $_attemptNo)…'
+              : 'Procesando el pago…',
           disabled: _revalidating,
           reason: 'Estamos revisando que el precio siga vigente. Un momento.',
           backLabel: 'Volver a condiciones',
@@ -256,6 +320,51 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
           onSubmit: _pay,
         ),
       ],
+    );
+  }
+}
+
+/// Aviso de un resultado incierto de la compra (no es un pago rechazado):
+/// tono de advertencia, con las acciones para salir de la duda.
+class _PurchaseNotice extends StatelessWidget {
+  const _PurchaseNotice({
+    required this.title,
+    required this.message,
+    required this.actions,
+    super.key,
+  });
+
+  final String title;
+  final String message;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.ram;
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: t.warningSoft,
+          borderRadius: BorderRadius.circular(RamRadius.xl),
+          border: Border.all(color: t.warning.withValues(alpha: 0.4)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: text.labelLarge?.copyWith(color: t.warning)),
+              const SizedBox(height: 4),
+              Text(message, style: text.bodyMedium),
+              const SizedBox(height: 12),
+              Wrap(spacing: 12, runSpacing: 12, children: actions),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

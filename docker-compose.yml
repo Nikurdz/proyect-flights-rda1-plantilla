@@ -28,6 +28,9 @@ services:
       KONG_ADMIN_LISTEN: 'off'
       KONG_PROXY_ACCESS_LOG: /dev/stdout
       KONG_PROXY_ERROR_LOG: /dev/stderr
+      # Spans of the opentelemetry plugin (deploy/gateway/kong.yml): one per request, sent to Jaeger when the `observabilidad` profile is up.
+      KONG_TRACING_INSTRUMENTATIONS: request
+      KONG_TRACING_SAMPLING_RATE: '1.0'
       # The secret the API signs tokens with (JWT_SECRET from .env). Empty here only so that a plain
       # `docker compose up -d` without it still works; the gateway itself refuses to start without it.
       JWT_SECRET: ${JWT_SECRET:-}
@@ -42,6 +45,19 @@ services:
       - ./deploy/gateway/kong.yml:/kong/kong.yml:ro
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    restart: unless-stopped
+
+  # Trace backend (OpenTelemetry). Off by default: `docker compose --profile observabilidad up -d jaeger`, then start the API
+  # with OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 and open http://localhost:16686. In memory (traces vanish on restart).
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: ['observabilidad']
+    ports:
+      - '16686:16686' # UI
+      - '4317:4317' # OTLP gRPC
+      - '4318:4318' # OTLP HTTP (what the API uses)
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
     restart: unless-stopped
 
 volumes:
