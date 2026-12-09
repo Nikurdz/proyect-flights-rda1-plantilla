@@ -1,6 +1,6 @@
 // Accesibilidad de las pantallas clave: guías de Flutter (`meetsGuideline`),
 // escalado de texto 1,3 y teclado. Ver `HEURISTICAS-NIELSEN.md` y
-// `RDA3-docs/MIGRACION-FLUTTER.md` (sección «Accesibilidad»).
+// `docs/RDA3/MIGRACION-FLUTTER.md` (sección «Accesibilidad»).
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

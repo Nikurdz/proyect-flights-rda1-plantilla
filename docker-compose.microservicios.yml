@@ -1,6 +1,6 @@
 # Demo local: un contenedor por microservicio (nucleo + 3 satelites), RabbitMQ, Kong y frontend.
 # Independiente de docker-compose.yml (que sigue levantando solo Postgres) y de produccion (Azure usa la imagen unica
-# del Dockerfile de la raiz). Documentacion: src/modules/vuelos/docs/RDA2-docs/CONTENEDORES-POR-MICROSERVICIO.md
+# del Dockerfile de la raiz). Documentacion: docs/RDA2/CONTENEDORES-POR-MICROSERVICIO.md
 #
 #   cp docker/.env.microservicios.example docker/.env.microservicios
 #   npm run micro:build && npm run micro:up && npm run micro:smoke

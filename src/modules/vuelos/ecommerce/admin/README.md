@@ -27,9 +27,9 @@ Publica `booking.cancelled`, `booking.changed`, `flight.cancelled`, `flight.sche
 Actúa sin ser dueño con `asAdmin` de `BookingContextService` ([../../services/](../../services/README.md)). Fuentes de la trazabilidad: [../observabilidad/](../observabilidad/README.md); mapa de componentes en `../../common/topologia.ts`.
 
 ## Cuaderno y auditorías
-Semana 10 (trazabilidad/observabilidad) y 11 (usuarios/roles): [cuaderno](../../docs/RDA2-docs/auditorias/RETO-2-CUADERNO/README.md). Auditorías C06, C09, C10, C11: [índice](../../docs/RDA2-docs/auditorias/README.md).
+Semana 10 (trazabilidad/observabilidad) y 11 (usuarios/roles): [cuaderno](../../../../../docs/RDA2/auditorias/RETO-2-CUADERNO/README.md). Auditorías C06, C09, C10, C11: [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

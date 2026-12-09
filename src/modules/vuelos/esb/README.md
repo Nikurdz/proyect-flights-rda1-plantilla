@@ -18,6 +18,6 @@
 
 ## Más a fondo
 
-- [Arquitectura por capas](../docs/ARQUITECTURA-CAPAS.md) · [Eventos](../docs/ARQUITECTURA-EVENTOS.md) · [Contratos de eventos](../docs/RDA2-docs/CONTRATOS-DE-EVENTOS.md)
+- [Arquitectura por capas](../../../../docs/02-arquitectura/ARQUITECTURA-CAPAS.md) · [Eventos](../../../../docs/02-arquitectura/ARQUITECTURA-EVENTOS.md) · [Contratos de eventos](../../../../docs/RDA2/CONTRATOS-DE-EVENTOS.md)
 
 ← Volver a [vuelos](../README.md)

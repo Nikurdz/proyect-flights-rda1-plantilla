@@ -18,9 +18,12 @@ Este módulo centraliza Búsqueda, Ofertas, Retención (Hold), Reservas, Emisió
 | [migrations/](migrations/README.md) | Migraciones TypeORM (producción) |
 | [seed/](seed/README.md) | Datos iniciales: vuelos, aeropuertos, demo |
 | [testing/](testing/README.md) | Pruebas de integración y de contrato |
-| [docs/](docs/README.md) | Planes, auditorías, modelo de datos, arquitectura |
+| [etl/](etl/README.md) | ETL del catálogo de vuelos: lógica pura, reglas de calidad y CDC (RDA3, semana 14) |
+| [docs/](../../../docs/README.md) | Planes, auditorías, modelo de datos, arquitectura |
 
 Raíz del módulo: `vuelos.module.ts` (= núcleo + e-commerce + controlador), `vuelos-core.module.ts` (servicios, config y bus compartidos), `vuelos.controller.ts` (rutas v1 del contrato).
+
+**RDA3 (semanas 12-16)**: negociación de contenido JSON-LD/HAL ([ecommerce/interop](ecommerce/interop/README.md)), ESB vs directo ([gateway](gateway/README.md)), ETL y CDC ([etl](etl/README.md)), resiliencia y caos ([common](common/README.md)), trazas OpenTelemetry (`src/tracing.ts`) y auditoría de rutas ([testing](testing/README.md)). Índice y evidencias: [docs/RDA3](../../../docs/RDA3/README.md).
 
 ← Volver a [src/README.md](../../README.md)
 
@@ -31,7 +34,7 @@ Raíz del módulo: `vuelos.module.ts` (= núcleo + e-commerce + controlador), `v
 El módulo tiene dos capas, ambas con lógica real contra Postgres (sin mocks):
 
 1. **Núcleo de vuelos (contrato `contracts/vuelos-openapi.yaml`)**: búsqueda, seatmap, hold, reserva, tickets y estado de vuelo.
-2. **E-commerce (SRS `docs/SRS_Plataforma_Ecommerce_LATAM.md`, liberación R1 "Compra de vuelo")**: identidad, mercados, búsqueda y precios, oferta/checkout, pagos, órdenes y notificaciones. Vive dentro de este módulo (`ecommerce/`) para respetar la regla de la plantilla: cada equipo habilita solo su módulo en `app.module.ts`.
+2. **E-commerce (SRS `docs/01-requisitos/SRS_Plataforma_Ecommerce_LATAM.md`, liberación R1 "Compra de vuelo")**: identidad, mercados, búsqueda y precios, oferta/checkout, pagos, órdenes y notificaciones. Vive dentro de este módulo (`ecommerce/`) para respetar la regla de la plantilla: cada equipo habilita solo su módulo en `app.module.ts`.
 
 ### Núcleo de vuelos (GDS) — rutas bajo `/api/v1`
 
@@ -99,7 +102,7 @@ npm run seed:vuelos               # vuelos de los próximos 45 días (nacionales
 
 El seed es idempotente: no duplica ni pisa lo que un administrador editó, y cada ejecución extiende el calendario de vuelos. También deja **vuelos llenos o casi llenos a propósito** para la demo (`DEMO_SCENARIOS` en `seed/flights.seed.ts`, días relativos a hoy: `LA800` BOG→SCL lleno a +3, +10, +17 y +24 días; `LA1500` con 2 asientos a +5 y +12; `LA801`, `LA2402` y `LA1412` en otros días); nunca toca un vuelo que ya tenga una retención o una reserva, y `SEED_DEMO_SCENARIOS=false` lo desactiva. El catálogo los muestra como `agotado` y crear la oferta responde `409 SEAT_TAKEN`. Para crear un administrador defina `ADMIN_EMAIL` y `ADMIN_PASSWORD` (≥ 12 caracteres) al ejecutarlo; no existe ninguna cuenta por defecto. En desarrollo el cuerpo de los correos simulados se imprime en la consola y también se puede leer con `GET /admin/notificaciones?referencia=…`.
 
-Swagger: `http://localhost:3000/api/docs` (use el botón *Authorize* con un token de `POST /auth/login` o `POST /auth/invitado`). Sus secciones son las del contrato de vuelos (Búsqueda y Catálogo, Bloqueo de Cupos, Reservas y Emisión, Postventa, Check-in y Boarding Pass, Webhooks, Estado de Vuelos) y las de E-commerce; la guía para recorrer una compra en una defensa, con los cuerpos de ejemplo y los casos de error, está en [`docs/GUIA-DEFENSA-SWAGGER.md`](docs/GUIA-DEFENSA-SWAGGER.md).
+Swagger: `http://localhost:3000/api/docs` (use el botón *Authorize* con un token de `POST /auth/login` o `POST /auth/invitado`). Sus secciones son las del contrato de vuelos (Búsqueda y Catálogo, Bloqueo de Cupos, Reservas y Emisión, Postventa, Check-in y Boarding Pass, Webhooks, Estado de Vuelos) y las de E-commerce; la guía para recorrer una compra en una defensa, con los cuerpos de ejemplo y los casos de error, está en [`docs/03-guias/GUIA-DEFENSA-SWAGGER.md`](../../../docs/03-guias/GUIA-DEFENSA-SWAGGER.md).
 
 Variables relevantes (ver `.env.example`): `DATABASE_URL`, `JWT_SECRET` (≥ 32 caracteres, obligatoria), `DATA_ENCRYPTION_KEY` (obligatoria en producción), `TAX_RATE`, `DEFAULT_CURRENCY`, `OFFER_TTL_MINUTES`, `HOLD_TTL_MINUTES`, `OFFER_MAX_COMBINATIONS`, `MAX_PASSENGERS_PER_ORDER`, `TRUST_PROXY` (saltos de proxy; `1` en Render para que los límites por cliente vean la IP real). La configuración se valida al arrancar: un valor inválido detiene la app con un mensaje claro.
 
@@ -188,7 +191,7 @@ graph TD
 
 ## Documentación técnica
 
-- [Modelo de datos (diagrama ER, 24 tablas, reglas de integridad)](docs/MODELO-DE-DATOS.md)
-- [Arquitectura de servicios y eventos (SOA/EDA), catálogo de eventos y webhooks](docs/ARQUITECTURA-EVENTOS.md)
-- [Índice de la carpeta docs](docs/README.md) · [Planes](docs/planes/README.md) · [Etapa RDA2](docs/RDA2-docs/README.md)
-- [Guía de defensa del Swagger](docs/GUIA-DEFENSA-SWAGGER.md) · [SRS](docs/SRS_Plataforma_Ecommerce_LATAM.md) · [Levantamiento de requerimientos](docs/Levantamiento_Requerimientos_LATAM_Nucleo_Vuelos_1.md)
+- [Modelo de datos (diagrama ER, 24 tablas, reglas de integridad)](../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
+- [Arquitectura de servicios y eventos (SOA/EDA), catálogo de eventos y webhooks](../../../docs/02-arquitectura/ARQUITECTURA-EVENTOS.md)
+- [Índice de la carpeta docs](../../../docs/README.md) · [Planes](../../../docs/planes/README.md) · [Etapa RDA2](../../../docs/RDA2/README.md)
+- [Guía de defensa del Swagger](../../../docs/03-guias/GUIA-DEFENSA-SWAGGER.md) · [SRS](../../../docs/01-requisitos/SRS_Plataforma_Ecommerce_LATAM.md) · [Levantamiento de requerimientos](../../../docs/01-requisitos/Levantamiento_Requerimientos_LATAM_Nucleo_Vuelos_1.md)

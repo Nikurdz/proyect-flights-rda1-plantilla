@@ -12,11 +12,11 @@
 - Vista AsyncAPI: `../vuelos-eventos-asyncapi.yaml`.
 
 ## Cuaderno y auditorías
-- Semana 7 · contratos → [RETO-2-CORTO.md](../../src/modules/vuelos/docs/RDA2-docs/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
-- C01 eventos y contratos → [C01](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C01-AUDITORIA-2026-10-26-eventos-contratos-microservicios.md)
+- Semana 7 · contratos → [RETO-2-CORTO.md](../../docs/RDA2/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
+- C01 eventos y contratos → [C01](../../docs/RDA2/auditorias/C01-AUDITORIA-2026-10-26-eventos-contratos-microservicios.md)
 
 ## Más a fondo
-- [Contratos de eventos (doc)](../../src/modules/vuelos/docs/RDA2-docs/CONTRATOS-DE-EVENTOS.md) · [Arquitectura de eventos](../../src/modules/vuelos/docs/ARQUITECTURA-EVENTOS.md)
+- [Contratos de eventos (doc)](../../docs/RDA2/CONTRATOS-DE-EVENTOS.md) · [Arquitectura de eventos](../../docs/02-arquitectura/ARQUITECTURA-EVENTOS.md)
 
 ← Volver a [contracts/README](../README.md)
 

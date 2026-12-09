@@ -23,6 +23,6 @@ Esquema normalizado (3FN, llaves foráneas reales). Las tablas del e-commerce es
 
 ## Más a fondo
 
-- [Modelo de datos (generado)](../docs/MODELO-DE-DATOS.md) · [Migraciones](../migrations/README.md)
+- [Modelo de datos (generado)](../../../../docs/02-arquitectura/MODELO-DE-DATOS.md) · [Migraciones](../migrations/README.md)
 
 ← Volver a [vuelos](../README.md)

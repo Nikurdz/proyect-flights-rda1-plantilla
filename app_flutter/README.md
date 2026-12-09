@@ -1,8 +1,8 @@
 # RAM Alliance · app Flutter (web, Android, Windows)
 
-Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `src/modules/vuelos/docs/planes/2026-11-30-migracion-frontend-flutter.md`.
+Reemplazo del frontend React (`../frontend/`) por **una sola app Flutter** para web, Android y Windows. Consume el mismo backend NestJS REST `/api/v1`; el backend, la base de datos y los contratos no cambian. Plan y fases: `docs/planes/2026-11-30-migracion-frontend-flutter.md`.
 
-**Estado: F0-F6 hechas (F6: endurecimiento y preparación del cambio).** El cambio del sitio principal y el archivo de React **no se han ejecutado**: el runbook está en `src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md`. Antes de F6 estaban hechas, además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
+**Estado: F0-F6 hechas (F6: endurecimiento y preparación del cambio).** El cambio del sitio principal y el archivo de React **no se han ejecutado**: el runbook está en `docs/RDA3/MIGRACION-FLUTTER.md`. Antes de F6 estaban hechas, además de F0 (núcleo, router de 31 rutas, tema, kit de UI) y F1 (búsqueda, checkout, confirmación, recuperar orden, verificar billete) están hechas:
 
 - **F2 cuenta:** `/login` (con `?next=`, redirige a `/admin` o `/mis-ordenes` según el rol), `/registro` (reglas de `registration-schema.ts` portadas; tras crear la cuenta inicia sesión y agrega a ella el viaje que se compró como invitado), `/verificar-correo`, `/mis-ordenes` (historial con cursor y «Cargar más viajes», agregar un viaje de invitado), `/mi-cuenta` (perfil y preferencia de ofertas). La cabecera cambia por tipo de sesión (invitado, cliente, administrador), en ancho y en el menú compacto.
 - **F3 experiencias y contenido:** `/experiencias` (búsqueda con espera de 350 ms, paginación de 12), `/experiencias/:id` (reserva con `Idempotency-Key` y pago simulado), `/mis-experiencias` (con cancelación; sin sesión no redirige: la página invita a iniciar sesión, como React), `/transparencia`, `/condiciones-transporte`, `/terminos`, `/privacidad`, `/ayuda` (anclas `#cuenta`, `#familias`…) y el 404 con el diseño de React.
@@ -151,7 +151,7 @@ Instrument Sans va empaquetada (`assets/fonts/InstrumentSans-Variable.ttf`, lice
 
 ## Despliegue web en Netlify (segundo sitio)
 
-El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el cambio. El paso a sitio principal (con rollback) está en el runbook de `src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md`; **no se ha ejecutado**.
+El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el cambio. El paso a sitio principal (con rollback) está en el runbook de `docs/RDA3/MIGRACION-FLUTTER.md`; **no se ha ejecutado**.
 
 1. Netlify → *Add new site* → importar este repo, rama `vuelos`.
 2. **Base directory:** `app_flutter`.
@@ -169,6 +169,13 @@ El sitio de React sigue como está; Flutter va en un **segundo sitio** hasta el 
   - Variable de repositorio `FLUTTER_API_URL` = URL de la API que se compila dentro de los binarios.
   - Firma del APK: secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Sin ellos se firma con la clave debug y el job lo avisa. Si se pierde el keystore, los APK nuevos no se instalan sobre los anteriores. `android/app/build.gradle.kts` lee `android/key.properties` si existe (ignorado por git, igual que `*.jks`).
   - Crear el keystore: `keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias ram` y `base64 -w0 release.jks` para el secreto.
+
+## Resiliencia y trazas (RDA3)
+
+- `lib/core/api/request_resilience.dart`: hasta 2 reintentos automáticos para GET/HEAD y peticiones con `Idempotency-Key` (la misma clave en cada intento) ante red, 502/503/504/429 o 409 en curso; el botón de pago muestra «Reintentando el pago (intento n)…».
+- Un 401 durante la compra no cierra la sesión ni marca la compra como fallida: ofrece recuperar la orden (`classifyPurchaseError` en `checkout_logic.dart`).
+- `--dart-define=SEND_TRACEPARENT=true` (solo web) envía `traceparent` para ver la compra como una sola traza en Jaeger; siempre se envía `X-Correlation-Id`.
+- Pruebas: `test/core/api_resilience_test.dart` y los escenarios e2e de `integration_test/`. Evidencia: [docs/RDA3](../docs/RDA3/README.md).
 
 ## Pendiente (siguientes fases)
 

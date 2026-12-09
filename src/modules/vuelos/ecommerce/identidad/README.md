@@ -22,7 +22,7 @@ Publica `ClienteRegistrado`, `ConsentimientoActualizado`, `CuentaBloqueada`.
 Los tokens (HS256) los verifica [../../auth/](../../auth/README.md); `ownerId` = `sub` (o `guest:<id>`). Los roles viven en el JWT: un cambio aplica en el siguiente login. Los gestiona [../admin/](../admin/README.md); notifica [../notificaciones/](../notificaciones/README.md).
 
 ## Cuaderno y auditorías
-Semana 11 (seguridad): [cuaderno](../../docs/RDA2-docs/auditorias/RETO-2-CUADERNO/README.md).
+Semana 11 (seguridad): [cuaderno](../../../../../docs/RDA2/auditorias/RETO-2-CUADERNO/README.md).
 
 ## Más a fondo
 [ecommerce](../README.md) · [módulo vuelos](../../README.md)

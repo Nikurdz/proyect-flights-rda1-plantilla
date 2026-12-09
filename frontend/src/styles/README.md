@@ -14,7 +14,7 @@ Tokens (tripletes `R G B`, admiten opacidad `bg-ink/5`): `ink`/`on-ink`, `muted`
 
 ## Cuaderno y auditorías
 
-Lista documentada de tokens y mapeo `airline-*` → tokens: [plan del rediseño](../../../src/modules/vuelos/docs/planes/2026-11-13-rediseno-frontend-nielsen.md).
+Lista documentada de tokens y mapeo `airline-*` → tokens: [plan del rediseño](../../../docs/planes/2026-11-13-rediseno-frontend-nielsen.md).
 
 ## Más a fondo
 

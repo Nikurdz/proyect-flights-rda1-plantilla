@@ -20,6 +20,7 @@ Kong **DB-less** (config declarativa, sin base de datos). **No se despliega**: p
 | `Idempotency-Key` | Debe ser UUID → 400 si no |
 | `X-Correlation-Id` | Se conserva o se genera |
 | Salud | `/api/v1/health`, `/api/v2/vuelos/health` exentas |
+| Trazas (RDA3) | Plugin `opentelemetry`: Kong propaga `traceparent` y envía sus spans a Jaeger (`docker compose --profile observabilidad up -d`) |
 
 La API sigue verificando cada token y es dueña de propiedad, penalidades y reproducción idempotente.
 
@@ -38,8 +39,8 @@ Un `docker compose up -d` normal solo levanta Postgres. La demo completa: `npm r
 
 ## Cuaderno y auditorías
 
-- Semana 8 · gateway → [RETO-2-CORTO.md](../../src/modules/vuelos/docs/RDA2-docs/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
-- C07 → [C07](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C07-AUDITORIA-2026-11-08-bff-clientes-y-gateway.md)
+- Semana 8 · gateway → [RETO-2-CORTO.md](../../docs/RDA2/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
+- C07 → [C07](../../docs/RDA2/auditorias/C07-AUDITORIA-2026-11-08-bff-clientes-y-gateway.md)
 
 ## Más a fondo
 

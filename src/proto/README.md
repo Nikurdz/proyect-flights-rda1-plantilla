@@ -15,6 +15,6 @@
 ## Más a fondo
 
 - [v2: stock push](../modules/vuelos/v2/README.md)
-- [Plan stock por HTTP](../modules/vuelos/docs/planes/2026-11-03-stock-http.md)
+- [Plan stock por HTTP](../../docs/planes/2026-11-03-stock-http.md)
 
 ← Volver a [src/README.md](../README.md)

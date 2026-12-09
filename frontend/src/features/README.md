@@ -40,10 +40,10 @@ Cada feature usa los hooks de `../api/endpoints/*` y los componentes de `../comp
 
 ## Cuaderno y auditorías
 
-Rediseño y heurísticas: [auditoría C14](../../../src/modules/vuelos/docs/RDA2-docs/auditorias/C14-AUDITORIA-2026-11-13-microservicios-y-rediseno-frontend.md) · [HEURISTICAS-NIELSEN.md](../../../src/modules/vuelos/docs/RDA2-docs/HEURISTICAS-NIELSEN.md).
+Rediseño y heurísticas: [auditoría C14](../../../docs/RDA2/auditorias/C14-AUDITORIA-2026-11-13-microservicios-y-rediseno-frontend.md) · [HEURISTICAS-NIELSEN.md](../../../docs/RDA2/HEURISTICAS-NIELSEN.md).
 
 ## Más a fondo
 
-[api/README.md](../api/README.md) · [Auditorías](../../../src/modules/vuelos/docs/RDA2-docs/auditorias/README.md)
+[api/README.md](../api/README.md) · [Auditorías](../../../docs/RDA2/auditorias/README.md)
 
 ← Volver a [frontend/src/README.md](../README.md)

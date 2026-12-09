@@ -9,11 +9,11 @@
 ## Cómo se conecta
 
 - **No es la fuente del esquema.** El esquema real sale de las entidades TypeORM: `synchronize` en desarrollo y migraciones en producción (`src/modules/vuelos/migrations/`).
-- Úsalo para ojear tablas; puede ir por detrás de las entidades. El modelo al día es `src/modules/vuelos/docs/MODELO-DE-DATOS.md` (generado con `npm run docs:modelo`).
+- Úsalo para ojear tablas; puede ir por detrás de las entidades. El modelo al día es `docs/02-arquitectura/MODELO-DE-DATOS.md` (generado con `npm run docs:modelo`).
 - Base de producción: Azure Database for PostgreSQL (brazilsouth). Local: Postgres de `docker-compose.yml`.
 
 ## Más a fondo
 
-- [Modelo de datos](../src/modules/vuelos/docs/MODELO-DE-DATOS.md) · [Entidades](../src/modules/vuelos/entities/README.md) · [Migraciones](../src/modules/vuelos/migrations/README.md)
+- [Modelo de datos](../docs/02-arquitectura/MODELO-DE-DATOS.md) · [Entidades](../src/modules/vuelos/entities/README.md) · [Migraciones](../src/modules/vuelos/migrations/README.md)
 
 ← Volver a [README principal](../README.md)

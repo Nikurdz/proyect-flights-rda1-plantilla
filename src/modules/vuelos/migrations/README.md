@@ -32,6 +32,6 @@ Sin default de columna tipo array (TypeORM lo ve como deriva). Pruebe contra dat
 
 ## Más a fondo
 
-- [Despliegue y normalización](../docs/DESPLIEGUE-NORMALIZACION.md) · [Modelo de datos](../docs/MODELO-DE-DATOS.md) · [Entidades](../entities/README.md)
+- [Despliegue y normalización](../../../../docs/02-arquitectura/DESPLIEGUE-NORMALIZACION.md) · [Modelo de datos](../../../../docs/02-arquitectura/MODELO-DE-DATOS.md) · [Entidades](../entities/README.md)
 
 ← Volver a [vuelos](../README.md)

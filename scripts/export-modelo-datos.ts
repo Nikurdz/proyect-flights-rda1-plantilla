@@ -1,5 +1,5 @@
 /**
- * Generates src/modules/vuelos/docs/MODELO-DE-DATOS.md from the TypeORM metadata of the entities (tables, columns,
+ * Generates docs/02-arquitectura/MODELO-DE-DATOS.md from the TypeORM metadata of the entities (tables, columns,
  * keys, foreign keys), so the document cannot drift from the schema. It connects to DATABASE_URL only to build the
  * metadata; nothing is read or written there.
  *
@@ -197,7 +197,7 @@ async function main(): Promise<void> {
   out();
   out('Cualquier cambio de entidad exige su migración. La migración `NormalizeSchema` (1792970623866) llevó el esquema anterior (sin llaves foráneas, con arreglos y documentos `jsonb`) a este modelo conservando los datos; es de un solo sentido, así que se hace copia de la base antes de aplicarla.');
 
-  writeFileSync(join(__dirname, '..', 'src', 'modules', 'vuelos', 'docs', 'MODELO-DE-DATOS.md'), lineas.join('\n') + '\n');
+  writeFileSync(join(__dirname, '..', 'docs', '02-arquitectura', 'MODELO-DE-DATOS.md'), lineas.join('\n') + '\n');
   await dataSource.destroy();
   console.log(`MODELO-DE-DATOS.md: ${tablas.length} tablas, ${fks.length} llaves foráneas.`);
 }

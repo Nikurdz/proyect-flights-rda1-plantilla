@@ -15,8 +15,8 @@
 
 ## Cuaderno y auditorías
 
-- Semana 9 · pruebas → [RETO-2-CORTO.md](../../src/modules/vuelos/docs/RDA2-docs/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
-- C05 Azure Container Apps → [C05](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md)
+- Semana 9 · pruebas → [RETO-2-CORTO.md](../../docs/RDA2/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
+- C05 Azure Container Apps → [C05](../../docs/RDA2/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md)
 
 ## Más a fondo
 

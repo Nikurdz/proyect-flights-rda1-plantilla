@@ -16,13 +16,13 @@
 
 ## Cuaderno y auditorías
 
-- Semana 8 · gateway → [RETO-2-CORTO.md](../src/modules/vuelos/docs/RDA2-docs/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
-- C05 Azure Container Apps → [C05](../src/modules/vuelos/docs/RDA2-docs/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md)
-- C07 BFF y gateway → [C07](../src/modules/vuelos/docs/RDA2-docs/auditorias/C07-AUDITORIA-2026-11-08-bff-clientes-y-gateway.md)
+- Semana 8 · gateway → [RETO-2-CORTO.md](../docs/RDA2/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
+- C05 Azure Container Apps → [C05](../docs/RDA2/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md)
+- C07 BFF y gateway → [C07](../docs/RDA2/auditorias/C07-AUDITORIA-2026-11-08-bff-clientes-y-gateway.md)
 
 ## Más a fondo
 
-- [Capas y arquitectura](../src/modules/vuelos/docs/ARQUITECTURA-CAPAS.md)
-- [Contenedores por microservicio](../src/modules/vuelos/docs/RDA2-docs/CONTENEDORES-POR-MICROSERVICIO.md)
+- [Capas y arquitectura](../docs/02-arquitectura/ARQUITECTURA-CAPAS.md)
+- [Contenedores por microservicio](../docs/RDA2/CONTENEDORES-POR-MICROSERVICIO.md)
 
 ← Volver a [README principal](../README.md)

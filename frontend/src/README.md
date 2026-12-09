@@ -20,10 +20,10 @@
 
 ## Cuaderno y auditorías
 
-Rediseño premium + Nielsen: [plan 2026-11-13](../../src/modules/vuelos/docs/planes/2026-11-13-rediseno-frontend-nielsen.md) y [HEURISTICAS-NIELSEN.md](../../src/modules/vuelos/docs/RDA2-docs/HEURISTICAS-NIELSEN.md).
+Rediseño premium + Nielsen: [plan 2026-11-13](../../docs/planes/2026-11-13-rediseno-frontend-nielsen.md) y [HEURISTICAS-NIELSEN.md](../../docs/RDA2/HEURISTICAS-NIELSEN.md).
 
 ## Más a fondo
 
-[routes/README.md](routes/README.md) · [features/README.md](features/README.md) · [Auditorías](../../src/modules/vuelos/docs/RDA2-docs/auditorias/README.md)
+[routes/README.md](routes/README.md) · [features/README.md](features/README.md) · [Auditorías](../../docs/RDA2/auditorias/README.md)
 
 ← Volver a [frontend/README.md](../README.md)

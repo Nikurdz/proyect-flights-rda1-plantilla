@@ -18,9 +18,9 @@
 IVA = componente de impuesto de la cotización; subtotal + IVA = lo cobrado, si no, no se emite. La factura pertenece a una orden **o** a una reserva externa. La llama [../ordenes/](../ordenes/README.md) (y la saga de [../integracion/](../integracion/README.md)). La conciliación con Booking está en [../admin/](../admin/README.md).
 
 ## Cuaderno y auditorías
-Auditoría C10 (facturación Booking y edades): [índice](../../docs/RDA2-docs/auditorias/README.md).
+Auditoría C10 (facturación Booking y edades): [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

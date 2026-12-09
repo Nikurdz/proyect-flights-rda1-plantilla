@@ -7,7 +7,7 @@
 #   Publish directory: app_flutter/build/web
 #
 # El build es `--wasm` con caída a JS (ver abajo; cifras en
-# src/modules/vuelos/docs/RDA3-docs/MIGRACION-FLUTTER.md).
+# docs/RDA3/MIGRACION-FLUTTER.md).
 #
 # Variables de entorno del sitio:
 #   API_URL           (obligatoria) https://<fqdn>/api/v1

@@ -23,8 +23,8 @@ Los cuatro backends comparten las etapas de compilación (la caché de BuildKit 
 
 ## Más a fondo
 
-- [Contenedores por microservicio](../src/modules/vuelos/docs/RDA2-docs/CONTENEDORES-POR-MICROSERVICIO.md) · [Descomposición](../src/modules/vuelos/docs/RDA2-docs/DESCOMPOSICION-MICROSERVICIOS.md)
-- [C14 microservicios y rediseño](../src/modules/vuelos/docs/RDA2-docs/auditorias/C14-AUDITORIA-2026-11-13-microservicios-y-rediseno-frontend.md)
+- [Contenedores por microservicio](../docs/RDA2/CONTENEDORES-POR-MICROSERVICIO.md) · [Descomposición](../docs/RDA2/DESCOMPOSICION-MICROSERVICIOS.md)
+- [C14 microservicios y rediseño](../docs/RDA2/auditorias/C14-AUDITORIA-2026-11-13-microservicios-y-rediseno-frontend.md)
 - [deploy/gateway](../deploy/gateway/README.md) · [src/servicios](../src/servicios/README.md)
 
 ← Volver a [README principal](../README.md)

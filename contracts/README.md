@@ -22,14 +22,14 @@
 
 ## Cuaderno y auditorías
 
-- Semana 7 · contratos → [RETO-2-CORTO.md](../src/modules/vuelos/docs/RDA2-docs/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
-- C01 eventos y contratos → [C01](../src/modules/vuelos/docs/RDA2-docs/auditorias/C01-AUDITORIA-2026-10-26-eventos-contratos-microservicios.md)
-- C02 contrato v2 → [C02](../src/modules/vuelos/docs/RDA2-docs/auditorias/C02-AUDITORIA-2026-10-26-contrato-v2.md)
+- Semana 7 · contratos → [RETO-2-CORTO.md](../docs/RDA2/auditorias/RETO-2-CUADERNO/RETO-2-CORTO.md)
+- C01 eventos y contratos → [C01](../docs/RDA2/auditorias/C01-AUDITORIA-2026-10-26-eventos-contratos-microservicios.md)
+- C02 contrato v2 → [C02](../docs/RDA2/auditorias/C02-AUDITORIA-2026-10-26-contrato-v2.md)
 
 ## Más a fondo
 
-- [Comparación v1 vs v2](../src/modules/vuelos/docs/RDA2-docs/COMPARACION-CONTRATOS-V1-V2.md)
-- [Contratos de eventos](../src/modules/vuelos/docs/RDA2-docs/CONTRATOS-DE-EVENTOS.md)
+- [Comparación v1 vs v2](../docs/RDA2/COMPARACION-CONTRATOS-V1-V2.md)
+- [Contratos de eventos](../docs/RDA2/CONTRATOS-DE-EVENTOS.md)
 - [Módulo Vuelos](../src/modules/vuelos/README.md)
 
 ← Volver a [README principal](../README.md)

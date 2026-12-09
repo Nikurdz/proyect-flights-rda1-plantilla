@@ -11,7 +11,7 @@
 
 ## Cómo se conecta
 
-Imagen: `Dockerfile` raíz → `.github/workflows/container.yml` → GHCR. Base: Azure Database for PostgreSQL (brazilsouth). Frontend: Netlify. Ver [deploy/README](../README.md) y [workflows](../../.github/workflows/README.md). Auditoría: [C05](../../src/modules/vuelos/docs/RDA2-docs/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md).
+Imagen: `Dockerfile` raíz → `.github/workflows/container.yml` → GHCR. Base: Azure Database for PostgreSQL (brazilsouth). Frontend: Netlify. Ver [deploy/README](../README.md) y [workflows](../../.github/workflows/README.md). Auditoría: [C05](../../docs/RDA2/auditorias/C05-AUDITORIA-2026-11-05-azure-container-apps.md).
 
 ## Detalle
 
@@ -116,6 +116,6 @@ docker run --env-file .env -p 3000:3000 vuelos
 
 ## Más a fondo
 
-- [CONTENEDORES-POR-MICROSERVICIO](../../src/modules/vuelos/docs/RDA2-docs/CONTENEDORES-POR-MICROSERVICIO.md) · [DESPLIEGUE-NORMALIZACION](../../src/modules/vuelos/docs/DESPLIEGUE-NORMALIZACION.md)
+- [CONTENEDORES-POR-MICROSERVICIO](../../docs/RDA2/CONTENEDORES-POR-MICROSERVICIO.md) · [DESPLIEGUE-NORMALIZACION](../../docs/02-arquitectura/DESPLIEGUE-NORMALIZACION.md)
 
 ← Volver a [deploy/README](../README.md)

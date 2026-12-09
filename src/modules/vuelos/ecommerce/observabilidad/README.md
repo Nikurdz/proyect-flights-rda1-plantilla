@@ -19,9 +19,9 @@
 Alimenta la trazabilidad y las métricas de [../admin/](../admin/README.md). `acceso.*`, `oauth2.*`, `webhook.*` y `llamada.*` entran por `registrarAccion` (`../../common/traza-acciones.ts`). Los proveedores quedan fuera ([../integracion/](../integracion/README.md)).
 
 ## Cuaderno y auditorías
-Semana 10: [cuaderno](../../docs/RDA2-docs/auditorias/RETO-2-CUADERNO/README.md). Auditoría C11: [índice](../../docs/RDA2-docs/auditorias/README.md).
+Semana 10: [cuaderno](../../../../../docs/RDA2/auditorias/RETO-2-CUADERNO/README.md). Auditoría C11: [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

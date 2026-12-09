@@ -5,6 +5,7 @@
 | Archivo o subcarpeta | Qué hace |
 |---|---|
 | `client.ts` | `apiClient<T>` (JWT, `Idempotency-Key`, `X-Correlation-Id`, problem+json), `apiBlob`/`saveBlob` (CSV), aviso de servidor dormido (`onServerWakeUpChange`) |
+| `resilience.ts` | Reintentos automáticos (máx. 2) solo para GET/HEAD y peticiones con `Idempotency-Key` (misma clave), ante red, 502/503/504/429 o 409 en curso (RDA3) |
 | `problem-details.ts` | `ProblemDetailsError`; traduce cada `code` a un mensaje en español (nunca muestra el `detail` en inglés) |
 | `graphql.ts` | Cliente mínimo de `/graphql` (fuera del prefijo `api/v1`); errores → `ProblemDetailsError` |
 | `types.ts` | Tipos escritos a mano de las respuestas (mapa de asientos, verificación de ticket…) |

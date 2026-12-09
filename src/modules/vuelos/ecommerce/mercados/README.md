@@ -22,6 +22,6 @@ Publica `ConfiguracionMercadoPublicada`.
 Solo se vende en USD, mercado `ec`; el seed desactiva los demás ([../seed/](../seed/README.md)). Los hijos se leen con el loader. `AuditoriaCambioSubscriber` ([../observabilidad/](../observabilidad/README.md)) rellena correlación/IP.
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

@@ -25,6 +25,8 @@ Consume la API NestJS (`/api/v1`) y no guarda secretos. Pagos y correos **simula
 | `VITE_SHOW_TEST_CARDS` | `true` muestra «Ver tarjetas de prueba»; en producción pública, `false` o sin definir |
 | `VITE_GRAPHQL_URL` | Opcional: gateway GraphQL; si falta se deriva de `VITE_API_URL` |
 
+**RDA3**: `VITE_SEND_TRACEPARENT=true` hace que la web envíe `traceparent` (traza única con la API en Jaeger); sin él solo envía `X-Correlation-Id`. Reintentos y fallo de compra: `src/api/resilience.ts` y `src/lib/purchase-failure.ts` (un 401 a mitad de la compra no se muestra como pago fallido: ofrece recuperar la orden).
+
 ## Comandos
 
 ```bash
@@ -48,12 +50,12 @@ Llama a `/api/v1/*` (REST con `application/problem+json`) y a `/graphql` solo en
 
 ## Cuaderno y auditorías
 
-- Heurísticas de Nielsen con evidencia: [HEURISTICAS-NIELSEN.md](../src/modules/vuelos/docs/RDA2-docs/HEURISTICAS-NIELSEN.md).
-- Plan del rediseño (tokens, tema, componentes): [2026-11-13-rediseno-frontend-nielsen.md](../src/modules/vuelos/docs/planes/2026-11-13-rediseno-frontend-nielsen.md).
+- Heurísticas de Nielsen con evidencia: [HEURISTICAS-NIELSEN.md](../docs/RDA2/HEURISTICAS-NIELSEN.md).
+- Plan del rediseño (tokens, tema, componentes): [2026-11-13-rediseno-frontend-nielsen.md](../docs/planes/2026-11-13-rediseno-frontend-nielsen.md).
 - Seguridad de rutas (semana 11): `src/routes/guards.tsx` → [src/routes/README.md](src/routes/README.md).
 
 ## Más a fondo
 
-[src/README.md](src/README.md) · [tests/README.md](tests/README.md) · [Auditorías](../src/modules/vuelos/docs/RDA2-docs/auditorias/README.md) · [Backend (módulo Vuelos)](../src/modules/vuelos/README.md)
+[src/README.md](src/README.md) · [tests/README.md](tests/README.md) · [Auditorías](../docs/RDA2/auditorias/README.md) · [Backend (módulo Vuelos)](../src/modules/vuelos/README.md)
 
 ← Volver a [README principal](../README.md)

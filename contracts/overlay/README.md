@@ -15,7 +15,7 @@
 
 ## Más a fondo
 
-- [Comparación de contratos v1 y v2](../../src/modules/vuelos/docs/RDA2-docs/COMPARACION-CONTRATOS-V1-V2.md)
+- [Comparación de contratos v1 y v2](../../docs/RDA2/COMPARACION-CONTRATOS-V1-V2.md)
 - [scripts/README](../../scripts/README.md)
 
 ← Volver a [contracts/README](../README.md)

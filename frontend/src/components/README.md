@@ -30,10 +30,10 @@ Usan solo tokens (`ink`, `gold`, `paper`, `surface`, `line`, `success|warning|da
 
 ## Cuaderno y auditorías
 
-Evidencia por heurística (foco visible, estados, `data-state`): [HEURISTICAS-NIELSEN.md](../../../src/modules/vuelos/docs/RDA2-docs/HEURISTICAS-NIELSEN.md).
+Evidencia por heurística (foco visible, estados, `data-state`): [HEURISTICAS-NIELSEN.md](../../../docs/RDA2/HEURISTICAS-NIELSEN.md).
 
 ## Más a fondo
 
-[Plan del rediseño](../../../src/modules/vuelos/docs/planes/2026-11-13-rediseno-frontend-nielsen.md) · [lib/README.md](../lib/README.md)
+[Plan del rediseño](../../../docs/planes/2026-11-13-rediseno-frontend-nielsen.md) · [lib/README.md](../lib/README.md)
 
 ← Volver a [frontend/src/README.md](../README.md)
