@@ -31,6 +31,6 @@ Prueban `src/lib`, `src/components`, `src/features` y `src/api` sin backend (se 
 
 ## Más a fondo
 
-[frontend/README.md](../README.md) · [src/routes/README.md](../src/routes/README.md) · [HEURISTICAS-NIELSEN.md](../../src/modules/vuelos/docs/RDA2-docs/HEURISTICAS-NIELSEN.md)
+[frontend/README.md](../README.md) · [src/routes/README.md](../src/routes/README.md) · [HEURISTICAS-NIELSEN.md](../../docs/RDA2/HEURISTICAS-NIELSEN.md)
 
 ← Volver a [frontend/README.md](../README.md)

@@ -24,9 +24,9 @@
 Crea el hold con `OffersService.createHoldWithin` del núcleo. Los asientos se apartan con el hold (`replaceHoldSeatsWithin`; `409 SEAT_TAKEN`). Se compra en [../ordenes/](../ordenes/README.md) (`POST ofertas/:id/compra`).
 
 ## Cuaderno y auditorías
-Auditorías C12 (asientos) y C13 (holds): [índice](../../docs/RDA2-docs/auditorias/README.md).
+Auditorías C12 (asientos) y C13 (holds): [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

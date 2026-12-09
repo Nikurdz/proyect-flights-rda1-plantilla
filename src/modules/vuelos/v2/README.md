@@ -26,6 +26,6 @@ Capa fina sobre los mismos servicios de `../services/`. Contrato: `contracts/vue
 
 ## Más a fondo
 
-- [Comparación v1/v2](../docs/RDA2-docs/COMPARACION-CONTRATOS-V1-V2.md) · [Guía de prueba con Booking](../docs/RDA2-docs/GUIA-PRUEBA-BOOKING.md) · [contracts/](../../../../contracts/README.md)
+- [Comparación v1/v2](../../../../docs/RDA2/COMPARACION-CONTRATOS-V1-V2.md) · [Guía de prueba con Booking](../../../../docs/RDA2/GUIA-PRUEBA-BOOKING.md) · [contracts/](../../../../contracts/README.md)
 
 ← Volver a [vuelos](../README.md)

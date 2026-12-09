@@ -18,6 +18,6 @@
 Lo orquesta [../ordenes/](../ordenes/README.md) (compra) y [../integracion/](../integracion/README.md) (reservas externas). Reembolsa al oír `booking.cancelled`. No se captura tarjeta real.
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura por capas](../../docs/ARQUITECTURA-CAPAS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura por capas](../../../../../docs/02-arquitectura/ARQUITECTURA-CAPAS.md)
 
 ← Volver a [../README.md](../README.md)

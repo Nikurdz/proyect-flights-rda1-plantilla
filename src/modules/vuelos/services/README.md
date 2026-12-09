@@ -22,6 +22,6 @@
 
 ## Más a fondo
 
-- [common](../common/README.md) · [Arquitectura de eventos](../docs/ARQUITECTURA-EVENTOS.md) · [Plan posventa](../docs/planes/2026-10-07-posventa-checkin-webhooks.md)
+- [common](../common/README.md) · [Arquitectura de eventos](../../../../docs/02-arquitectura/ARQUITECTURA-EVENTOS.md) · [Plan posventa](../../../../docs/planes/2026-10-07-posventa-checkin-webhooks.md)
 
 ← Volver a [vuelos](../README.md)

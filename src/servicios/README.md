@@ -20,7 +20,7 @@ Tres procesos pequeños que corren un dominio cada uno, alimentados por RabbitMQ
 
 ## Más a fondo
 
-- [Contenedores por microservicio](../modules/vuelos/docs/RDA2-docs/CONTENEDORES-POR-MICROSERVICIO.md)
+- [Contenedores por microservicio](../../docs/RDA2/CONTENEDORES-POR-MICROSERVICIO.md)
 - [ESB y RabbitMQ](../modules/vuelos/esb/README.md) · [docker/](../../docker/README.md)
 
 ← Volver a [src/README.md](../README.md)

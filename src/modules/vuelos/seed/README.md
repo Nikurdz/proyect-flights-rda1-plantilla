@@ -16,6 +16,6 @@
 
 ## Más a fondo
 
-- [seed de e-commerce](../ecommerce/seed/README.md) · [Plan aeropuertos](../docs/planes/2026-11-08-aeropuertos-ecuador.md)
+- [seed de e-commerce](../ecommerce/seed/README.md) · [Plan aeropuertos](../../../../docs/planes/2026-11-08-aeropuertos-ecuador.md)
 
 ← Volver a [vuelos](../README.md)

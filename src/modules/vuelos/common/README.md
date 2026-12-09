@@ -14,6 +14,8 @@ Los `*.spec.ts` junto a cada archivo son sus pruebas unitarias.
 | Trazabilidad y observabilidad | `correlation.ts`, `traza-acciones.ts`, `topologia.ts`, `runtime-metrics.ts`, `winston-logger.ts` |
 | Errores ProblemDetails | `problem-details.exception.ts`, `problem-details.filter.ts`, `problem-controller.ts`, `api-problem-responses.ts`, `swagger-tags.ts` |
 | Asientos y holds | `held-seats.ts`, `hold-loader.ts`, `seat-rules.ts`, `seat-grid.ts` |
+| Resiliencia (RDA3) | `resiliencia.ts` (`conReintento` con backoff y jitter, solo llamadas idempotentes; `Bulkhead` por destino), `circuitos.ts` (circuit breakers opossum por destino: `booking-stock`, `webhook:<host>`), `caos.ts` (`CHAOS_*`, fallos y latencia inyectados; rechazado en producción) |
+| Trazas (RDA3) | `tracing.ts` (`conSpan`, lista blanca de atributos: nunca datos personales; `traceparent` en AMQP). El SDK se arranca en `src/tracing.ts` solo con `OTEL_EXPORTER_OTLP_ENDPOINT` |
 | Reglas de negocio | `business-rules.ts` (edades, ratios), `postsale-rules.ts` (cargos y plazos), `cursor.util.ts` |
 
 ## Cómo se conecta
@@ -23,6 +25,6 @@ Los `*.spec.ts` junto a cada archivo son sus pruebas unitarias.
 
 ## Más a fondo
 
-- [Contratos de eventos](../docs/RDA2-docs/CONTRATOS-DE-EVENTOS.md) · [contracts/eventos](../../../../contracts/eventos/README.md) · [observabilidad](../ecommerce/observabilidad/README.md)
+- [Contratos de eventos](../../../../docs/RDA2/CONTRATOS-DE-EVENTOS.md) · [contracts/eventos](../../../../contracts/eventos/README.md) · [observabilidad](../ecommerce/observabilidad/README.md)
 
 ← Volver a [vuelos](../README.md)

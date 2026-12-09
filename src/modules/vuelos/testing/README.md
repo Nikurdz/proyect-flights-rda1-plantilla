@@ -9,6 +9,7 @@
 | `v2`, `contract-v2`, `v2-offset`, `v2-rendimiento`, `stock-http`, `stock-grpc`, `booking-plan`, `booking-prueba` (`.integration.spec.ts`) | API v2 y Booking |
 | `admin-*`, `bff`, `gateway`, `integracion`, `trazabilidad`, `service-role` (`.integration.spec.ts`) | Back office, BFF, GraphQL, proveedores, trazabilidad, roles de servicio |
 | `contract.integration.spec.ts`, `contract-v2-build.spec.ts` | Contrato OpenAPI: falla si el YAML generado quedó viejo |
+| `superficie-rutas.integration.spec.ts` | Auditoría de superficie (RDA3): recorre todas las rutas y falla si una escritura no tiene guard fuera de la lista pública comentada, o si hay una ruta `debug` |
 | `contract-v2-validator.ts`, `partner-falso.ts` | Ayudantes: valida respuestas v2; socio falso |
 
 ## Tipos y cómo correrlas
@@ -20,6 +21,6 @@
 
 ## Más a fondo
 
-- [Guía de prueba con Booking](../docs/RDA2-docs/GUIA-PRUEBA-BOOKING.md) · [contracts/](../../../../contracts/README.md)
+- [Guía de prueba con Booking](../../../../docs/RDA2/GUIA-PRUEBA-BOOKING.md) · [contracts/](../../../../contracts/README.md)
 
 ← Volver a [vuelos](../README.md)

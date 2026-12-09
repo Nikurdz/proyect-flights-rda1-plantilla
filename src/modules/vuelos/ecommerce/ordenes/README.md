@@ -22,9 +22,9 @@ Publica `OrdenEmitida`, `OrdenFallidaCompensada`; sigue `booking.cancelled`, `bo
 Un reintento reanuda por estado (no cobra ni emite dos veces); las precondiciones lanzan, los resultados de negocio se guardan y se repiten. Usa [../pagos/](../pagos/README.md), [../facturacion/](../facturacion/README.md) y [../ofertas/](../ofertas/README.md); registra pasos en [../observabilidad/](../observabilidad/README.md).
 
 ## Cuaderno y auditorías
-Auditoría C13: [índice](../../docs/RDA2-docs/auditorias/README.md).
+Auditoría C13: [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura de eventos](../../docs/ARQUITECTURA-EVENTOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura de eventos](../../../../../docs/02-arquitectura/ARQUITECTURA-EVENTOS.md)
 
 ← Volver a [../README.md](../README.md)

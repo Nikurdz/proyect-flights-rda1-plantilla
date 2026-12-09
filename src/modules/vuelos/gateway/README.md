@@ -19,6 +19,6 @@
 
 ## Más a fondo
 
-- [Arquitectura por capas](../docs/ARQUITECTURA-CAPAS.md) · [ESB](../esb/README.md)
+- [Arquitectura por capas](../../../../docs/02-arquitectura/ARQUITECTURA-CAPAS.md) · [ESB](../esb/README.md)
 
 ← Volver a [vuelos](../README.md)

@@ -18,9 +18,9 @@
 Busca con `SearchService` del núcleo ([../../services/](../../services/README.md)). Los aeropuertos se siembran en [../seed/](../seed/README.md); el admin los crea en [../admin/](../admin/README.md). El joven (`yth`) paga tarifa adulta.
 
 ## Cuaderno y auditorías
-Auditorías C09 (aeropuertos y hora Ecuador), C10 (edades), C12 (fecha local): [índice](../../docs/RDA2-docs/auditorias/README.md).
+Auditorías C09 (aeropuertos y hora Ecuador), C10 (edades), C12 (fecha local): [índice](../../../../../docs/RDA2/auditorias/README.md).
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../docs/MODELO-DE-DATOS.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Modelo de datos](../../../../../docs/02-arquitectura/MODELO-DE-DATOS.md)
 
 ← Volver a [../README.md](../README.md)

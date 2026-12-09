@@ -25,6 +25,6 @@
 Reusa [../pagos/](../pagos/README.md) y [../facturacion/](../facturacion/README.md); contratos de socios en `contracts/socios/`. Planes: `../../docs/planes/`.
 
 ## Más a fondo
-[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura por capas](../../docs/ARQUITECTURA-CAPAS.md) · [esb](../../esb/README.md)
+[ecommerce](../README.md) · [módulo vuelos](../../README.md) · [Arquitectura por capas](../../../../../docs/02-arquitectura/ARQUITECTURA-CAPAS.md) · [esb](../../esb/README.md)
 
 ← Volver a [../README.md](../README.md)

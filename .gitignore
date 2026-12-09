@@ -69,3 +69,7 @@ docker-compose.override.yml
 
 # ETL output (semana 14)
 /etl-out/
+
+# Material local que no se versiona (repo público): libros del curso y capturas de laboratorio
+/docs/RDA3/Doc_RDA3_Implementar/
+/docs/lab-capturas/
